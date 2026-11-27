@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { PhotoUpload } from '@/components/photo-upload';
 import { BirthInfoForm, type BirthInfoFormData } from '@/components/birth-info-form';
@@ -13,6 +14,28 @@ export default function HomePage() {
   const [birthInfo, setBirthInfo] = useState<BirthInfoFormData | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string>('');
+  const [loadingStep, setLoadingStep] = useState(0);
+
+  // 分析等待时的分步提示文案
+  const LOADING_STEPS = [
+    'Reading facial features & body language…',
+    'Casting the astrology chart (星盘)…',
+    'Calculating the Four Pillars of Destiny (八字)…',
+    'Cross-referencing three systems…',
+    'Writing your compatibility report…',
+  ];
+
+  React.useEffect(() => {
+    if (!isSubmitting) {
+      setLoadingStep(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setLoadingStep((prev) => (prev < LOADING_STEPS.length - 1 ? prev + 1 : prev));
+    }, 2200);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSubmitting]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +60,13 @@ export default function HomePage() {
       formData.append('photo', photo);
       formData.append('person1BirthDate', birthInfo.person1BirthDate);
       formData.append('person2BirthDate', birthInfo.person2BirthDate);
+
+      if (birthInfo.person1BirthTime) {
+        formData.append('person1BirthTime', birthInfo.person1BirthTime);
+      }
+      if (birthInfo.person2BirthTime) {
+        formData.append('person2BirthTime', birthInfo.person2BirthTime);
+      }
 
       if (birthInfo.person1Name) {
         formData.append('person1Name', birthInfo.person1Name);
@@ -306,7 +336,7 @@ export default function HomePage() {
               </div>
             )}
 
-            <div className="flex justify-center pt-4">
+            <div className="flex flex-col items-center gap-4 pt-4">
               <button
                 type="submit"
                 disabled={isSubmitting}
@@ -315,7 +345,7 @@ export default function HomePage() {
                 {isSubmitting ? (
                   <div className="flex items-center gap-3">
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                    <span>Analyzing...</span>
+                    <span>Analyzing…</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
@@ -324,6 +354,16 @@ export default function HomePage() {
                   </div>
                 )}
               </button>
+
+              {isSubmitting && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground min-h-[20px] transition-opacity">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pink-400 opacity-75"></span>
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-pink-500"></span>
+                  </span>
+                  <span key={loadingStep} className="animate-fade-in">{LOADING_STEPS[loadingStep]}</span>
+                </div>
+              )}
             </div>
           </form>
         </div>

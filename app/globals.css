@@ -202,6 +202,22 @@
     animation: float-heart 8s ease-in-out infinite;
   }
 
+  /* 淡入上移（分析进度文案切换） */
+  @keyframes fade-in {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.5s ease-out;
+  }
+
   /* 心跳动画 */
   @keyframes heartbeat {
     0%, 100% {

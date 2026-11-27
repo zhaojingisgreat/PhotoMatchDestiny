@@ -1,6 +1,6 @@
 /**
  * AI photo analysis module
- * Uses a vision-capable Anthropic Claude model (Messages API)
+ * Uses a vision-capable model via the Wanjie MaaS gateway (OpenAI-compatible API)
  */
 
 import { AIAnalysisResult } from '@/types/analysis';
@@ -17,13 +17,14 @@ export async function analyzePhoto(
   mimeType: string = 'image/jpeg'
 ): Promise<AIAnalysisResult> {
   try {
-    // Convert the image to base64
+    // Convert the image to a base64 data URL (OpenAI vision format)
     const base64Image = imageBuffer.toString('base64');
+    const dataUrl = `data:${mimeType};base64,${base64Image}`;
 
-    // Vision API configuration (Anthropic Claude Messages API)
-    const apiKey = process.env.ANTHROPIC_API_KEY || '';
-    const baseURL = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
-    const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+    // Vision API configuration (Wanjie MaaS, OpenAI-compatible endpoint)
+    const apiKey = process.env.WANJIE_API_KEY || '';
+    const baseURL = process.env.WANJIE_BASE_URL || 'https://maas-openapi.wanjiedata.com/api';
+    const model = process.env.WANJIE_MODEL || 'kimi-k3.1-pro';
 
     console.log('🔧 API config:', {
       baseURL,
@@ -32,7 +33,7 @@ export async function analyzePhoto(
       apiKeyPrefix: apiKey.substring(0, 10) + '...',
     });
 
-    // Anthropic Claude native Messages format (vision-capable)
+    // OpenAI-compatible chat completions format (vision-capable)
     const requestBody = {
       model: model,
       max_tokens: 4000,
@@ -41,11 +42,9 @@ export async function analyzePhoto(
           role: 'user',
           content: [
             {
-              type: 'image',  // Claude native format
-              source: {
-                type: 'base64',
-                media_type: mimeType as 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp',
-                data: base64Image,  // raw base64, no data URL prefix
+              type: 'image_url',  // OpenAI vision format
+              image_url: {
+                url: dataUrl,  // base64 data URL
               },
             },
             {
@@ -57,26 +56,25 @@ export async function analyzePhoto(
       ],
     };
 
-    console.log('📤 Sending request to:', `${baseURL}/v1/messages`);
-    console.log('📦 Request format: Anthropic Claude Messages (vision)');
+    console.log('📤 Sending request to:', `${baseURL}/v1/chat/completions`);
+    console.log('📦 Request format: OpenAI-compatible chat completions (vision)');
     console.log('📝 Request preview:', {
       model,
       max_tokens: 4000,
       messages: [{
         role: 'user',
         content: [
-          { type: 'image', source: { type: 'base64', media_type: mimeType, data: '...' } },
+          { type: 'image_url', image_url: { url: 'data:...base64...' } },
           { type: 'text', text: PHOTO_ANALYSIS_PROMPT.substring(0, 100) + '...' }
         ]
       }]
     });
 
-    const response = await fetch(`${baseURL}/v1/messages`, {
+    const response = await fetch(`${baseURL}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': apiKey,  // Anthropic uses x-api-key, not Authorization
-        'anthropic-version': '2023-06-01',
+        'Authorization': `Bearer ${apiKey}`,  // OpenAI-compatible auth
       },
       body: JSON.stringify(requestBody),
     });
@@ -93,8 +91,8 @@ export async function analyzePhoto(
 
     const data = await response.json();
 
-    // Extract response text (Anthropic format)
-    const responseText = data.content?.[0]?.text || '';
+    // Extract response text (OpenAI format)
+    const responseText = data.choices?.[0]?.message?.content || '';
 
     if (!responseText) {
       throw new Error('API returned an empty response');

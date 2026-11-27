@@ -34,8 +34,10 @@ export async function POST(request: NextRequest) {
     const photo = formData.get('photo') as File;
     const person1Name = formData.get('person1Name') as string | null;
     const person1BirthDate = formData.get('person1BirthDate') as string;
+    const person1BirthTime = formData.get('person1BirthTime') as string | null;
     const person2Name = formData.get('person2Name') as string | null;
     const person2BirthDate = formData.get('person2BirthDate') as string;
+    const person2BirthTime = formData.get('person2BirthTime') as string | null;
 
     // 验证必填字段
     if (!photo || !person1BirthDate || !person2BirthDate) {
@@ -44,6 +46,14 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 合成出生时间：有时辰用时辰，否则默认正午（避免午夜被错算成子时）
+    const buildBirthDateTime = (dateStr: string, timeStr: string | null): Date => {
+      const time = timeStr && /^\d{2}:\d{2}$/.test(timeStr) ? timeStr : '12:00';
+      return new Date(`${dateStr}T${time}:00`);
+    };
+    const person1Birth = buildBirthDateTime(person1BirthDate, person1BirthTime);
+    const person2Birth = buildBirthDateTime(person2BirthDate, person2BirthTime);
 
     // 验证图片类型
     if (!photo.type.startsWith('image/')) {
@@ -72,8 +82,8 @@ export async function POST(request: NextRequest) {
 
       // 八字计算
       analyzeBazi(
-        new Date(person1BirthDate),
-        new Date(person2BirthDate),
+        person1Birth,
+        person2Birth,
         person1Name || undefined,
         person2Name || undefined
       ),
@@ -81,8 +91,8 @@ export async function POST(request: NextRequest) {
 
     // 星座分析（基于出生日期）
     const zodiacAnalysis = analyzeZodiac(
-      new Date(person1BirthDate),
-      new Date(person2BirthDate),
+      person1Birth,
+      person2Birth,
       person1Name || undefined,
       person2Name || undefined
     );
