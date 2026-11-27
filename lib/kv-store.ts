@@ -11,6 +11,11 @@ import { OverallResult } from '@/types/analysis';
 // 结果保存时长：7 天
 const RESULT_TTL_SECONDS = 7 * 24 * 60 * 60;
 
+// KV 是否已配置（缺少环境变量时安全降级，避免拖垮核心分析流程）
+function isKvConfigured(): boolean {
+  return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
+}
+
 function resultKey(sessionId: string): string {
   return `result:${sessionId}`;
 }
@@ -19,6 +24,10 @@ function resultKey(sessionId: string): string {
  * 保存分析结果到 KV
  */
 export async function saveResult(result: OverallResult): Promise<void> {
+  if (!isKvConfigured()) {
+    console.warn('⚠️ KV 未配置（缺少 KV_REST_API_URL / KV_REST_API_TOKEN），跳过保存');
+    return;
+  }
   await kv.set(resultKey(result.sessionId), result, { ex: RESULT_TTL_SECONDS });
 }
 
@@ -26,6 +35,10 @@ export async function saveResult(result: OverallResult): Promise<void> {
  * 根据 sessionId 读取分析结果，不存在时返回 null
  */
 export async function getResult(sessionId: string): Promise<OverallResult | null> {
+  if (!isKvConfigured()) {
+    console.warn('⚠️ KV 未配置，无法读取结果');
+    return null;
+  }
   const result = await kv.get<OverallResult>(resultKey(sessionId));
   return result ?? null;
 }
