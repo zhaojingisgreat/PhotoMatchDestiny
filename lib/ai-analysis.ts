@@ -24,7 +24,7 @@ export async function analyzePhoto(
     // Vision API configuration (Wanjie MaaS, OpenAI-compatible endpoint)
     const apiKey = process.env.WANJIE_API_KEY || '';
     const baseURL = process.env.WANJIE_BASE_URL || 'https://maas-openapi.wanjiedata.com/api';
-    const model = process.env.WANJIE_MODEL || 'kimi-k3.1-pro';
+    const model = process.env.WANJIE_MODEL || 'deepseek-v4.1-flash-1017';
 
     console.log('🔧 API config:', {
       baseURL,
