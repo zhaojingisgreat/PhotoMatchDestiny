@@ -1,203 +1,152 @@
 'use client';
 
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { BaziAnalysisResult } from '@/types/bazi';
-import { Calendar, Sparkles, Star, Lightbulb } from 'lucide-react';
+import { Calendar, Sparkles, Moon, Lightbulb } from 'lucide-react';
 
 interface BaziAnalysisCardProps {
   analysis: BaziAnalysisResult;
+}
+
+const WUXING_EN: Record<string, string> = {
+  '金': 'Metal', '木': 'Wood', '水': 'Water', '火': 'Fire', '土': 'Earth',
+};
+
+function PersonBazi({
+  person,
+  accent,
+}: {
+  person: BaziAnalysisResult['person1'];
+  accent: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200/70 bg-white/60 p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <Calendar className="h-4 w-4" style={{ color: accent }} />
+        <span className="text-sm font-semibold text-slate-800">
+          {person.name || 'Person'} · {person.shengXiaoEn}
+        </span>
+      </div>
+
+      <div className="space-y-2 text-sm">
+        <Row label="Chinese zodiac" value={person.shengXiaoEn} />
+        <Row label="Year pillar" value={`${person.siZhu.year.gan}${person.siZhu.year.zhi}`} />
+        <Row label="Month pillar" value={`${person.siZhu.month.gan}${person.siZhu.month.zhi}`} />
+        <Row label="Day pillar" value={`${person.siZhu.day.gan}${person.siZhu.day.zhi}`} />
+        <Row label="Hour pillar" value={`${person.siZhu.hour.gan}${person.siZhu.hour.zhi}`} />
+        <div className="flex items-center justify-between border-t border-slate-100 pt-2">
+          <span className="text-slate-500">Core element</span>
+          <Badge variant="outline" className="rounded-full border-slate-200 bg-white text-xs text-slate-600">
+            {person.dayGanWuXingEn}
+          </Badge>
+        </div>
+      </div>
+
+      <div className="mt-3 border-t border-slate-100 pt-3">
+        <div className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-400">Five elements</div>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(person.wuXing).map(([wx, count]) => (
+            <div key={wx} className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
+              <span>{WUXING_EN[wx] || wx}</span>
+              <span className="font-semibold" style={{ color: accent }}>{count as number}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-slate-500">{label}</span>
+      <span className="font-medium text-slate-800">{value}</span>
+    </div>
+  );
 }
 
 export function BaziAnalysisCard({ analysis }: BaziAnalysisCardProps) {
   const { person1, person2, compatibility } = analysis;
 
   return (
-    <Card className="p-6">
-      <div className="mb-6">
-        <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Star className="h-6 w-6 text-amber-500" />
-          生辰八字命理分析
-        </h3>
-        <p className="text-sm text-gray-500 mt-1">
-          传统命理学深度解读
-        </p>
+    <div className="rounded-[28px] border border-slate-200/70 bg-white/70 p-6 backdrop-blur-xl shadow-[0_6px_30px_rgba(15,23,42,0.05)] sm:p-8">
+      <div className="mb-6 flex items-start gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+          <Moon className="h-5 w-5" />
+        </div>
+        <div>
+          <h3 className="text-xl font-semibold text-slate-900">Chinese Astrology (BaZi)</h3>
+          <p className="text-sm text-slate-500">Four Pillars of Destiny compatibility</p>
+        </div>
       </div>
 
-      <div className="space-y-6">
-        {/* 双方八字展示 */}
-        <div className="grid gap-4 md:grid-cols-2">
-          {/* 第一人八字 */}
-          <div className="p-4 bg-gradient-to-br from-pink-50 to-pink-100 rounded-lg border border-pink-200">
-            <div className="flex items-center gap-2 mb-3">
-              <Calendar className="h-5 w-5 text-pink-600" />
-              <span className="font-semibold text-pink-900">
-                {person1.name || 'Ta'} 的八字
-              </span>
-            </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <PersonBazi person={person1} accent="#f43f5e" />
+        <PersonBazi person={person2} accent="#8b5cf6" />
+      </div>
 
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-600">生肖：</span>
-                <span className="font-medium">{person1.shengXiao}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">年柱：</span>
-                <span className="font-medium">{person1.siZhu.year.gan}{person1.siZhu.year.zhi}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">月柱：</span>
-                <span className="font-medium">{person1.siZhu.month.gan}{person1.siZhu.month.zhi}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">日柱：</span>
-                <span className="font-medium">{person1.siZhu.day.gan}{person1.siZhu.day.zhi}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">时柱：</span>
-                <span className="font-medium">{person1.siZhu.hour.gan}{person1.siZhu.hour.zhi}</span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-pink-200">
-                <span className="text-gray-600">日干五行：</span>
-                <Badge variant="outline" className="bg-white">{person1.dayGanWuXing}</Badge>
-              </div>
-            </div>
-
-            {/* 五行统计 */}
-            <div className="mt-3 pt-3 border-t border-pink-200">
-              <div className="text-xs text-gray-600 mb-2">五行统计：</div>
-              <div className="flex gap-2 flex-wrap">
-                {Object.entries(person1.wuXing).map(([wx, count]) => (
-                  <div key={wx} className="flex items-center gap-1 text-xs">
-                    <span>{wx}</span>
-                    <Badge variant="secondary" className="h-5 px-1.5">{count}</Badge>
-                  </div>
-                ))}
-              </div>
-            </div>
+      {/* Compatibility */}
+      <div className="mt-5 rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50/80 to-orange-50/80 p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-amber-500" />
+            <span className="font-semibold text-slate-800">BaZi compatibility</span>
           </div>
+          <span className="inline-flex items-center rounded-full bg-amber-500 px-3.5 py-1 text-sm font-semibold text-white">
+            {compatibility.score}
+          </span>
+        </div>
 
-          {/* 第二人八字 */}
-          <div className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg border border-purple-200">
-            <div className="flex items-center gap-2 mb-3">
-              <Calendar className="h-5 w-5 text-purple-600" />
-              <span className="font-semibold text-purple-900">
-                {person2.name || 'Ta'} 的八字
-              </span>
-            </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <MiniScore label="Zodiac match" value={compatibility.shengXiaoScore} />
+          <MiniScore label="Five elements" value={compatibility.wuXingScore} />
+          <MiniScore label="Pillar harmony" value={compatibility.ganZhiScore} />
+        </div>
 
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-600">生肖：</span>
-                <span className="font-medium">{person2.shengXiao}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">年柱：</span>
-                <span className="font-medium">{person2.siZhu.year.gan}{person2.siZhu.year.zhi}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">月柱：</span>
-                <span className="font-medium">{person2.siZhu.month.gan}{person2.siZhu.month.zhi}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">日柱：</span>
-                <span className="font-medium">{person2.siZhu.day.gan}{person2.siZhu.day.zhi}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">时柱：</span>
-                <span className="font-medium">{person2.siZhu.hour.gan}{person2.siZhu.hour.zhi}</span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-purple-200">
-                <span className="text-gray-600">日干五行：</span>
-                <Badge variant="outline" className="bg-white">{person2.dayGanWuXing}</Badge>
-              </div>
-            </div>
-
-            {/* 五行统计 */}
-            <div className="mt-3 pt-3 border-t border-purple-200">
-              <div className="text-xs text-gray-600 mb-2">五行统计：</div>
-              <div className="flex gap-2 flex-wrap">
-                {Object.entries(person2.wuXing).map(([wx, count]) => (
-                  <div key={wx} className="flex items-center gap-1 text-xs">
-                    <span>{wx}</span>
-                    <Badge variant="secondary" className="h-5 px-1.5">{count}</Badge>
-                  </div>
-                ))}
-              </div>
-            </div>
+        <div className="mt-3 space-y-3">
+          <Detail label="Zodiac analysis" value={compatibility.analysis.shengXiao} />
+          <Detail label="Five elements analysis" value={compatibility.analysis.wuXing} />
+          <Detail label="Pillar analysis" value={compatibility.analysis.ganZhi} />
+          <div className="rounded-xl border border-amber-100 bg-white p-4">
+            <div className="mb-1 text-xs font-medium uppercase tracking-wide text-amber-600">Overall</div>
+            <p className="text-sm leading-relaxed text-slate-700">{compatibility.analysis.overall}</p>
           </div>
         </div>
 
-        {/* 匹配度分析 */}
-        <div className="p-6 bg-gradient-to-br from-amber-50 to-orange-50 rounded-lg border-2 border-amber-200">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-amber-600" />
-              <span className="text-lg font-semibold text-amber-900">八字匹配度</span>
-            </div>
-            <Badge className="bg-amber-500 text-white text-lg px-4 py-1">
-              {compatibility.score} 分
-            </Badge>
+        <div className="mt-4 rounded-xl border-l-2 border-amber-400 bg-white p-4">
+          <div className="mb-2 flex items-center gap-2">
+            <Lightbulb className="h-4 w-4 text-amber-500" />
+            <span className="text-sm font-medium text-slate-800">Guidance</span>
           </div>
-
-          <div className="space-y-4">
-            {/* 各项分数 */}
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="flex items-center justify-between p-3 bg-white rounded-lg">
-                <span className="text-sm">生肖相合</span>
-                <Badge variant="outline">{compatibility.shengXiaoScore} 分</Badge>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-white rounded-lg">
-                <span className="text-sm">五行相生</span>
-                <Badge variant="outline">{compatibility.wuXingScore} 分</Badge>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-white rounded-lg">
-                <span className="text-sm">干支合化</span>
-                <Badge variant="outline">{compatibility.ganZhiScore} 分</Badge>
-              </div>
-            </div>
-
-            {/* 详细分析 */}
-            <div className="space-y-3">
-              <div className="p-3 bg-white rounded-lg">
-                <div className="text-sm font-medium text-gray-700 mb-1">生肖分析</div>
-                <p className="text-sm text-gray-600">{compatibility.analysis.shengXiao}</p>
-              </div>
-
-              <div className="p-3 bg-white rounded-lg">
-                <div className="text-sm font-medium text-gray-700 mb-1">五行分析</div>
-                <p className="text-sm text-gray-600">{compatibility.analysis.wuXing}</p>
-              </div>
-
-              <div className="p-3 bg-white rounded-lg">
-                <div className="text-sm font-medium text-gray-700 mb-1">天干地支分析</div>
-                <p className="text-sm text-gray-600">{compatibility.analysis.ganZhi}</p>
-              </div>
-
-              <div className="p-4 bg-gradient-to-r from-amber-100 to-orange-100 rounded-lg border border-amber-300">
-                <div className="text-sm font-medium text-amber-900 mb-2">综合评价</div>
-                <p className="text-sm text-gray-700">{compatibility.analysis.overall}</p>
-              </div>
-            </div>
-
-            {/* 命理建议 */}
-            <div className="p-4 bg-white rounded-lg border-l-4 border-amber-500">
-              <div className="flex items-center gap-2 mb-2">
-                <Lightbulb className="h-5 w-5 text-amber-600" />
-                <span className="font-medium text-gray-800">命理建议</span>
-              </div>
-              <ul className="space-y-1.5">
-                {compatibility.suggestions.map((suggestion, index) => (
-                  <li key={index} className="text-sm text-gray-600 flex gap-2">
-                    <span className="text-amber-500">•</span>
-                    <span>{suggestion}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <ul className="space-y-1.5">
+            {compatibility.suggestions.map((s, i) => (
+              <li key={i} className="flex gap-2 text-sm text-slate-600">
+                <span className="text-amber-500">•</span>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    </Card>
+    </div>
+  );
+}
+
+function MiniScore({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl bg-white/80 p-3">
+      <span className="text-sm text-slate-600">{label}</span>
+      <span className="text-sm font-semibold text-amber-600">{value}</span>
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-white/80 p-3">
+      <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">{label}</div>
+      <p className="text-sm leading-relaxed text-slate-600">{value}</p>
+    </div>
   );
 }

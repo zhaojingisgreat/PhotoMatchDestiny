@@ -7,8 +7,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { analyzePhoto } from '@/lib/ai-analysis';
 import { analyzeBazi } from '@/lib/bazi-calculation';
+import { analyzeZodiac } from '@/lib/zodiac-calculation';
 import { calculateOverallCompatibility } from '@/lib/compatibility';
 import { checkRateLimit, getClientIP, createRateLimitResponse } from '@/lib/rate-limit';
+import { saveResult } from '@/lib/kv-store';
 
 // 配置 API 路由
 export const runtime = 'nodejs';
@@ -77,12 +79,29 @@ export async function POST(request: NextRequest) {
       ),
     ]);
 
+    // 星座分析（基于出生日期）
+    const zodiacAnalysis = analyzeZodiac(
+      new Date(person1BirthDate),
+      new Date(person2BirthDate),
+      person1Name || undefined,
+      person2Name || undefined
+    );
+
     // 计算综合匹配度
     const result = calculateOverallCompatibility(
       aiAnalysis,
       baziAnalysis,
+      zodiacAnalysis,
       sessionId
     );
+
+    // 保存结果到 KV，供分享链接按 sessionId 读取
+    try {
+      await saveResult(result);
+    } catch (saveError) {
+      // 保存失败不阻断主流程，用户仍可查看当前结果，仅分享链接可能失效
+      console.error('保存结果到 KV 失败:', saveError);
+    }
 
     // 返回完整分析结果
     return NextResponse.json(result);

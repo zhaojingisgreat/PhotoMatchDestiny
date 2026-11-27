@@ -1,6 +1,6 @@
 /**
- * PDF 报告生成器
- * 使用 @react-pdf/renderer 生成精美的 PDF 报告
+ * PDF report generator
+ * Builds a polished PDF report with @react-pdf/renderer
  */
 
 import React from 'react';
@@ -14,14 +14,14 @@ import {
 } from '@react-pdf/renderer';
 import { OverallResult } from '@/types/analysis';
 
-// 注册中文字体（使用系统字体）
-// 注意：在生产环境中需要提供字体文件
+// Register a font that covers both Latin text and the Chinese characters
+// used in the BaZi pillars (e.g. 甲子).
 Font.register({
   family: 'Noto Sans SC',
   src: 'https://fonts.gstatic.com/s/notosanssc/v36/k3kXo84MPvpLmixcA63oeALhL4iJ-Q7m8w.ttf',
 });
 
-// 样式定义
+// Style definitions
 const styles = StyleSheet.create({
   page: {
     padding: 40,
@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
 
-  // 封面
+  // Cover
   cover: {
     display: 'flex',
     flexDirection: 'column',
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
 
-  // 通用
+  // Generic
   section: {
     marginBottom: 20,
   },
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
-  // 评分卡片
+  // Score card
   scoreCard: {
     backgroundColor: '#f9fafb',
     padding: 15,
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     color: '#1f2937',
   },
 
-  // 分析文本
+  // Analysis text
   analysisBox: {
     backgroundColor: '#fef3c7',
     padding: 12,
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     color: '#374151',
   },
 
-  // 八字信息
+  // BaZi info
   baziContainer: {
     display: 'flex',
     flexDirection: 'row',
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     color: '#1f2937',
   },
 
-  // 建议列表
+  // Recommendation list
   recommendationBox: {
     backgroundColor: '#dbeafe',
     padding: 15,
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     lineHeight: 1.5,
   },
 
-  // 页脚
+  // Footer
   footer: {
     position: 'absolute',
     bottom: 30,
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     color: '#9ca3af',
   },
 
-  // 标签
+  // Badge
   badge: {
     backgroundColor: '#e0e7ff',
     color: '#4338ca',
@@ -193,232 +193,232 @@ export function PDFReport({ result }: PDFReportProps) {
 
   return (
     <Document>
-      {/* 封面页 */}
+      {/* Cover page */}
       <Page size="A4" style={styles.page}>
         <View style={styles.cover}>
-          <Text style={styles.coverTitle}>情侣匹配度分析报告</Text>
-          <Text style={styles.coverSubtitle}>AI 照片分析 + 生辰八字命理</Text>
+          <Text style={styles.coverTitle}>Couple Compatibility Report</Text>
+          <Text style={styles.coverSubtitle}>AI Photo Analysis + Astrology + BaZi</Text>
 
           <Text style={styles.coverScore}>{overallScore}</Text>
-          <Text style={{ fontSize: 16, color: '#6b7280', marginBottom: 20 }}>综合匹配度</Text>
+          <Text style={{ fontSize: 16, color: '#6b7280', marginBottom: 20 }}>Overall compatibility</Text>
 
           <Text style={styles.coverRating}>{rating}</Text>
 
           <Text style={{ fontSize: 10, color: '#9ca3af', marginTop: 40 }}>
-            生成时间：{new Date(result.timestamp).toLocaleString('zh-CN')}
+            Generated: {new Date(result.timestamp).toLocaleString('en-US')}
           </Text>
         </View>
 
         <Text style={styles.footer}>© 2026 PhotoMatchDestiny · Powered by Claude AI</Text>
       </Page>
 
-      {/* AI 分析页 */}
+      {/* AI analysis page */}
       <Page size="A4" style={styles.page}>
-        <Text style={styles.sectionTitle}>AI 照片深度分析</Text>
-        <Text style={styles.sectionSubtitle}>基于 Claude Vision API 的专业解读</Text>
+        <Text style={styles.sectionTitle}>In-depth AI Photo Analysis</Text>
+        <Text style={styles.sectionSubtitle}>Professional reading powered by Claude Vision</Text>
 
-        {/* 颜值评分 */}
+        {/* Appearance scores */}
         <View style={styles.section}>
-          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>颜值评分</Text>
+          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>Appearance</Text>
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Ta 的颜值</Text>
-            <Text style={styles.scoreValue}>{aiAnalysis.appearance.person1Score} 分</Text>
+            <Text style={styles.scoreLabel}>Person 1</Text>
+            <Text style={styles.scoreValue}>{aiAnalysis.appearance.person1Score} / 100</Text>
             <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 5 }}>
               {aiAnalysis.appearance.person1Comment}
             </Text>
           </View>
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Ta 的颜值</Text>
-            <Text style={styles.scoreValue}>{aiAnalysis.appearance.person2Score} 分</Text>
+            <Text style={styles.scoreLabel}>Person 2</Text>
+            <Text style={styles.scoreValue}>{aiAnalysis.appearance.person2Score} / 100</Text>
             <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 5 }}>
               {aiAnalysis.appearance.person2Comment}
             </Text>
           </View>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #ec4899' }]}>
-            <Text style={styles.scoreLabel}>整体外貌匹配度</Text>
-            <Text style={styles.scoreValue}>{aiAnalysis.appearance.matchScore} 分</Text>
+            <Text style={styles.scoreLabel}>Overall appearance match</Text>
+            <Text style={styles.scoreValue}>{aiAnalysis.appearance.matchScore} / 100</Text>
           </View>
         </View>
 
-        {/* 性格分析 */}
+        {/* Personality */}
         <View style={styles.section}>
-          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>性格分析</Text>
+          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>Personality</Text>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', marginBottom: 4 }}>
-              Ta 的性格：{aiAnalysis.personality.person1Traits.join('、')}
+              Person 1: {aiAnalysis.personality.person1Traits.join(', ')}
             </Text>
             <Text style={styles.analysisText}>{aiAnalysis.personality.person1Analysis}</Text>
           </View>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', marginBottom: 4 }}>
-              Ta 的性格：{aiAnalysis.personality.person2Traits.join('、')}
+              Person 2: {aiAnalysis.personality.person2Traits.join(', ')}
             </Text>
             <Text style={styles.analysisText}>{aiAnalysis.personality.person2Analysis}</Text>
           </View>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #8b5cf6' }]}>
-            <Text style={styles.scoreLabel}>性格互补度：{aiAnalysis.personality.compatibilityScore} 分</Text>
+            <Text style={styles.scoreLabel}>Personality compatibility: {aiAnalysis.personality.compatibilityScore} / 100</Text>
             <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 5 }}>
               {aiAnalysis.personality.compatibilityAnalysis}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.footer}>第 2 页 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer}>Page 2 · PhotoMatchDestiny</Text>
       </Page>
 
-      {/* 亲密度与面相分析页 */}
+      {/* Intimacy & face reading page */}
       <Page size="A4" style={styles.page}>
-        {/* 亲密度评估 */}
+        {/* Intimacy */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>亲密度评估</Text>
+          <Text style={styles.sectionTitle}>Intimacy Assessment</Text>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #ec4899' }]}>
-            <Text style={styles.scoreLabel}>亲密度评分</Text>
-            <Text style={styles.scoreValue}>{aiAnalysis.intimacy.score} 分</Text>
+            <Text style={styles.scoreLabel}>Intimacy score</Text>
+            <Text style={styles.scoreValue}>{aiAnalysis.intimacy.score} / 100</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>肢体语言</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Body language</Text>
             <Text style={styles.analysisText}>{aiAnalysis.intimacy.bodyLanguage}</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>眼神交流</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Eye contact</Text>
             <Text style={styles.analysisText}>{aiAnalysis.intimacy.eyeContact}</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>整体评价</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Overall</Text>
             <Text style={styles.analysisText}>{aiAnalysis.intimacy.overall}</Text>
           </View>
         </View>
 
-        {/* 面相匹配度 */}
+        {/* Face reading */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>面相匹配度</Text>
+          <Text style={styles.sectionTitle}>Face Reading Match</Text>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #f59e0b' }]}>
-            <Text style={styles.scoreValue}>{aiAnalysis.faceReading.score} 分</Text>
+            <Text style={styles.scoreValue}>{aiAnalysis.faceReading.score} / 100</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>五官协调性</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Facial harmony</Text>
             <Text style={styles.analysisText}>{aiAnalysis.faceReading.harmony}</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>面相互补性</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Complementarity</Text>
             <Text style={styles.analysisText}>{aiAnalysis.faceReading.complementarity}</Text>
           </View>
         </View>
 
-        <Text style={styles.footer}>第 3 页 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer}>Page 3 · PhotoMatchDestiny</Text>
       </Page>
 
-      {/* 八字命理分析页 */}
+      {/* BaZi (Four Pillars) page */}
       <Page size="A4" style={styles.page}>
-        <Text style={styles.sectionTitle}>生辰八字命理分析</Text>
+        <Text style={styles.sectionTitle}>Chinese Astrology (BaZi)</Text>
 
-        {/* 双方八字 */}
+        {/* Both charts */}
         <View style={styles.baziContainer}>
           <View style={styles.baziCard}>
-            <Text style={styles.baziTitle}>{person1.name || 'Ta'} 的八字</Text>
+            <Text style={styles.baziTitle}>{person1.name || 'Person 1'} · {person1.shengXiaoEn}</Text>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>生肖</Text>
-              <Text style={styles.baziValue}>{person1.shengXiao}</Text>
+              <Text style={styles.baziLabel}>Chinese zodiac</Text>
+              <Text style={styles.baziValue}>{person1.shengXiaoEn}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>年柱</Text>
+              <Text style={styles.baziLabel}>Year pillar</Text>
               <Text style={styles.baziValue}>{person1.siZhu.year.gan}{person1.siZhu.year.zhi}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>月柱</Text>
+              <Text style={styles.baziLabel}>Month pillar</Text>
               <Text style={styles.baziValue}>{person1.siZhu.month.gan}{person1.siZhu.month.zhi}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>日柱</Text>
+              <Text style={styles.baziLabel}>Day pillar</Text>
               <Text style={styles.baziValue}>{person1.siZhu.day.gan}{person1.siZhu.day.zhi}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>日干五行</Text>
-              <Text style={styles.baziValue}>{person1.dayGanWuXing}</Text>
+              <Text style={styles.baziLabel}>Core element</Text>
+              <Text style={styles.baziValue}>{person1.dayGanWuXingEn}</Text>
             </View>
           </View>
 
           <View style={[styles.baziCard, { backgroundColor: '#e9d5ff' }]}>
-            <Text style={[styles.baziTitle, { color: '#7c3aed' }]}>{person2.name || 'Ta'} 的八字</Text>
+            <Text style={[styles.baziTitle, { color: '#7c3aed' }]}>{person2.name || 'Person 2'} · {person2.shengXiaoEn}</Text>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>生肖</Text>
-              <Text style={styles.baziValue}>{person2.shengXiao}</Text>
+              <Text style={styles.baziLabel}>Chinese zodiac</Text>
+              <Text style={styles.baziValue}>{person2.shengXiaoEn}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>年柱</Text>
+              <Text style={styles.baziLabel}>Year pillar</Text>
               <Text style={styles.baziValue}>{person2.siZhu.year.gan}{person2.siZhu.year.zhi}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>月柱</Text>
+              <Text style={styles.baziLabel}>Month pillar</Text>
               <Text style={styles.baziValue}>{person2.siZhu.month.gan}{person2.siZhu.month.zhi}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>日柱</Text>
+              <Text style={styles.baziLabel}>Day pillar</Text>
               <Text style={styles.baziValue}>{person2.siZhu.day.gan}{person2.siZhu.day.zhi}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>日干五行</Text>
-              <Text style={styles.baziValue}>{person2.dayGanWuXing}</Text>
+              <Text style={styles.baziLabel}>Core element</Text>
+              <Text style={styles.baziValue}>{person2.dayGanWuXingEn}</Text>
             </View>
           </View>
         </View>
 
-        {/* 匹配度分析 */}
+        {/* Compatibility */}
         <View style={styles.section}>
           <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>
-            八字匹配度：{compatibility.score} 分
+            BaZi compatibility: {compatibility.score} / 100
           </Text>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>
-              生肖分析（{compatibility.shengXiaoScore} 分）
+              Zodiac match ({compatibility.shengXiaoScore} / 100)
             </Text>
             <Text style={styles.analysisText}>{compatibility.analysis.shengXiao}</Text>
           </View>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>
-              五行分析（{compatibility.wuXingScore} 分）
+              Five elements ({compatibility.wuXingScore} / 100)
             </Text>
             <Text style={styles.analysisText}>{compatibility.analysis.wuXing}</Text>
           </View>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>
-              天干地支分析（{compatibility.ganZhiScore} 分）
+              Pillar harmony ({compatibility.ganZhiScore} / 100)
             </Text>
             <Text style={styles.analysisText}>{compatibility.analysis.ganZhi}</Text>
           </View>
         </View>
 
-        <Text style={styles.footer}>第 4 页 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer}>Page 4 · PhotoMatchDestiny</Text>
       </Page>
 
-      {/* 综合建议页 */}
+      {/* Summary & recommendations page */}
       <Page size="A4" style={styles.page}>
-        <Text style={styles.sectionTitle}>综合评价与建议</Text>
+        <Text style={styles.sectionTitle}>Overall Assessment & Advice</Text>
 
         <View style={styles.analysisBox}>
-          <Text style={{ fontSize: 12, fontWeight: 'bold', marginBottom: 5 }}>命理综合评价</Text>
+          <Text style={{ fontSize: 12, fontWeight: 'bold', marginBottom: 5 }}>Overall reading</Text>
           <Text style={styles.analysisText}>{compatibility.analysis.overall}</Text>
         </View>
 
         <View style={styles.recommendationBox}>
           <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1e40af', marginBottom: 10 }}>
-            💡 专业建议
+            💡 Relationship insights
           </Text>
           {recommendations.map((rec, index) => (
             <Text key={index} style={styles.recommendationItem}>
@@ -429,8 +429,9 @@ export function PDFReport({ result }: PDFReportProps) {
 
         <View style={{ marginTop: 30, padding: 15, backgroundColor: '#fef3c7', borderRadius: 8 }}>
           <Text style={{ fontSize: 10, color: '#92400e', textAlign: 'center', lineHeight: 1.5 }}>
-            免责声明：本报告由 AI 技术和传统命理学结合生成，分析结果仅供娱乐参考，{'\n'}
-            不构成任何专业建议。真正的爱情需要双方用心经营和相互理解。
+            Disclaimer: This report is generated by AI together with traditional beliefs and is provided{'\n'}
+            for entertainment purposes only. It is not professional advice. A real relationship takes{'\n'}
+            genuine care and mutual understanding from both partners.
           </Text>
         </View>
 
@@ -443,7 +444,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </Text>
         </View>
 
-        <Text style={styles.footer}>第 5 页 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer}>Page 5 · PhotoMatchDestiny</Text>
       </Page>
     </Document>
   );

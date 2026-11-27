@@ -37,8 +37,10 @@ export interface BaziInfo {
   birthDate: Date;
   siZhu: SiZhu;
   shengXiao: ShengXiao;
+  shengXiaoEn: string; // 生肖英文名
   wuXing: WuXingStats;
   dayGanWuXing: WuXing; // 日干五行（代表本人）
+  dayGanWuXingEn: string; // 日干五行英文名
 }
 
 // 八字匹配度分析结果

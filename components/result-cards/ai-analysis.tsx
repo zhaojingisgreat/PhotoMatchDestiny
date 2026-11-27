@@ -1,211 +1,187 @@
 'use client';
 
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AIAnalysisResult } from '@/types/analysis';
-import { User, Users, Heart, Eye, Smile } from 'lucide-react';
+import { User, Users, Heart, Eye, Smile, Sparkles } from 'lucide-react';
 
 interface AIAnalysisCardProps {
   analysis: AIAnalysisResult;
+}
+
+function ScorePill({ value, accent = '#ec4899' }: { value: number; accent?: string }) {
+  return (
+    <span
+      className="inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold"
+      style={{ background: `${accent}1a`, color: accent }}
+    >
+      {value}
+    </span>
+  );
 }
 
 export function AIAnalysisCard({ analysis }: AIAnalysisCardProps) {
   const { appearance, personality, intimacy, faceReading, expression } = analysis;
 
   return (
-    <Card className="p-6">
-      <div className="mb-6">
-        <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Sparkles className="h-6 w-6 text-purple-500" />
-          AI 照片深度分析
-        </h3>
-        <p className="text-sm text-gray-500 mt-1">
-          基于 Claude Vision API 的专业解读
-        </p>
+    <div className="rounded-[28px] border border-slate-200/70 bg-white/70 p-6 backdrop-blur-xl shadow-[0_6px_30px_rgba(15,23,42,0.05)] sm:p-8">
+      <div className="mb-6 flex items-start gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-pink-500 text-white">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <div>
+          <h3 className="text-xl font-semibold text-slate-900">AI Photo Analysis</h3>
+          <p className="text-sm text-slate-500">A deep read of your chemistry from the photo</p>
+        </div>
       </div>
 
       <Tabs defaultValue="appearance" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="appearance">颜值</TabsTrigger>
-          <TabsTrigger value="personality">性格</TabsTrigger>
-          <TabsTrigger value="intimacy">亲密度</TabsTrigger>
-          <TabsTrigger value="face">面相</TabsTrigger>
-          <TabsTrigger value="expression">表情</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-5 rounded-2xl bg-slate-100/80 p-1">
+          <TabsTrigger value="appearance" className="rounded-xl text-xs sm:text-sm">Looks</TabsTrigger>
+          <TabsTrigger value="personality" className="rounded-xl text-xs sm:text-sm">Personality</TabsTrigger>
+          <TabsTrigger value="intimacy" className="rounded-xl text-xs sm:text-sm">Intimacy</TabsTrigger>
+          <TabsTrigger value="face" className="rounded-xl text-xs sm:text-sm">Face</TabsTrigger>
+          <TabsTrigger value="expression" className="rounded-xl text-xs sm:text-sm">Expression</TabsTrigger>
         </TabsList>
 
-        {/* 颜值评分 */}
-        <TabsContent value="appearance" className="space-y-4">
+        {/* Appearance */}
+        <TabsContent value="appearance" className="mt-5 space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2 p-4 bg-pink-50 rounded-lg">
+            <div className="space-y-2 rounded-2xl bg-pink-50/70 p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <User className="h-5 w-5 text-pink-600" />
-                  <span className="font-medium">Ta</span>
+                  <User className="h-4 w-4 text-pink-500" />
+                  <span className="text-sm font-medium text-slate-700">Person 1</span>
                 </div>
-                <Badge variant="secondary">{appearance.person1Score} 分</Badge>
+                <ScorePill value={appearance.person1Score} accent="#ec4899" />
               </div>
-              <p className="text-sm text-gray-700">{appearance.person1Comment}</p>
+              <p className="text-sm leading-relaxed text-slate-600">{appearance.person1Comment}</p>
             </div>
 
-            <div className="space-y-2 p-4 bg-purple-50 rounded-lg">
+            <div className="space-y-2 rounded-2xl bg-violet-50/70 p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <User className="h-5 w-5 text-purple-600" />
-                  <span className="font-medium">Ta</span>
+                  <User className="h-4 w-4 text-violet-500" />
+                  <span className="text-sm font-medium text-slate-700">Person 2</span>
                 </div>
-                <Badge variant="secondary">{appearance.person2Score} 分</Badge>
+                <ScorePill value={appearance.person2Score} accent="#8b5cf6" />
               </div>
-              <p className="text-sm text-gray-700">{appearance.person2Comment}</p>
+              <p className="text-sm leading-relaxed text-slate-600">{appearance.person2Comment}</p>
             </div>
           </div>
 
-          <div className="p-4 bg-gradient-to-r from-pink-50 to-purple-50 rounded-lg">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-pink-600" />
-                <span className="font-medium">整体外貌匹配度</span>
-              </div>
-              <Badge className="bg-pink-500">{appearance.matchScore} 分</Badge>
+          <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-pink-50 to-violet-50 p-4">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-pink-500" />
+              <span className="text-sm font-medium text-slate-700">Overall appearance match</span>
             </div>
+            <ScorePill value={appearance.matchScore} accent="#ec4899" />
           </div>
         </TabsContent>
 
-        {/* 性格推测 */}
-        <TabsContent value="personality" className="space-y-4">
+        {/* Personality */}
+        <TabsContent value="personality" className="mt-5 space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-3 p-4 bg-blue-50 rounded-lg">
-              <div className="font-medium text-blue-900">Ta 的性格</div>
+            <div className="space-y-3 rounded-2xl bg-sky-50/70 p-4">
+              <div className="text-sm font-medium text-slate-700">Person 1</div>
               <div className="flex flex-wrap gap-2">
                 {personality.person1Traits.map((trait, index) => (
-                  <Badge key={index} variant="outline" className="bg-white">
+                  <Badge key={index} variant="outline" className="rounded-full border-slate-200 bg-white text-xs text-slate-600">
                     {trait}
                   </Badge>
                 ))}
               </div>
-              <p className="text-sm text-gray-700">{personality.person1Analysis}</p>
+              <p className="text-sm leading-relaxed text-slate-600">{personality.person1Analysis}</p>
             </div>
 
-            <div className="space-y-3 p-4 bg-purple-50 rounded-lg">
-              <div className="font-medium text-purple-900">Ta 的性格</div>
+            <div className="space-y-3 rounded-2xl bg-violet-50/70 p-4">
+              <div className="text-sm font-medium text-slate-700">Person 2</div>
               <div className="flex flex-wrap gap-2">
                 {personality.person2Traits.map((trait, index) => (
-                  <Badge key={index} variant="outline" className="bg-white">
+                  <Badge key={index} variant="outline" className="rounded-full border-slate-200 bg-white text-xs text-slate-600">
                     {trait}
                   </Badge>
                 ))}
               </div>
-              <p className="text-sm text-gray-700">{personality.person2Analysis}</p>
+              <p className="text-sm leading-relaxed text-slate-600">{personality.person2Analysis}</p>
             </div>
           </div>
 
-          <div className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-medium">性格互补度</span>
-              <Badge className="bg-purple-500">{personality.compatibilityScore} 分</Badge>
+          <div className="rounded-2xl bg-gradient-to-r from-sky-50 to-violet-50 p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-medium text-slate-700">Personality compatibility</span>
+              <ScorePill value={personality.compatibilityScore} accent="#8b5cf6" />
             </div>
-            <p className="text-sm text-gray-700">{personality.compatibilityAnalysis}</p>
+            <p className="text-sm leading-relaxed text-slate-600">{personality.compatibilityAnalysis}</p>
           </div>
         </TabsContent>
 
-        {/* 亲密度评估 */}
-        <TabsContent value="intimacy" className="space-y-4">
-          <div className="p-4 bg-pink-50 rounded-lg">
-            <div className="flex items-center justify-between mb-4">
+        {/* Intimacy */}
+        <TabsContent value="intimacy" className="mt-5 space-y-4">
+          <div className="rounded-2xl bg-pink-50/70 p-5">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Heart className="h-5 w-5 text-pink-600" />
-                <span className="font-semibold text-lg">亲密度评分</span>
+                <Heart className="h-5 w-5 text-pink-500" />
+                <span className="font-semibold text-slate-800">Intimacy score</span>
               </div>
-              <Badge className="bg-pink-500 text-lg px-3 py-1">{intimacy.score} 分</Badge>
+              <ScorePill value={intimacy.score} accent="#ec4899" />
             </div>
-
             <div className="space-y-3">
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">肢体语言</div>
-                <p className="text-sm text-gray-700">{intimacy.bodyLanguage}</p>
-              </div>
-
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1 flex items-center gap-1">
-                  <Eye className="h-4 w-4" />
-                  眼神交流
-                </div>
-                <p className="text-sm text-gray-700">{intimacy.eyeContact}</p>
-              </div>
-
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">互动状态</div>
-                <p className="text-sm text-gray-700">{intimacy.interaction}</p>
-              </div>
-
-              <div className="pt-2 border-t">
-                <div className="font-medium text-sm text-gray-600 mb-1">整体评价</div>
-                <p className="text-sm text-gray-700">{intimacy.overall}</p>
+              <Field label="Body language" value={intimacy.bodyLanguage} />
+              <Field label="Eye contact" value={intimacy.eyeContact} icon={<Eye className="h-3.5 w-3.5" />} />
+              <Field label="Interaction" value={intimacy.interaction} />
+              <div className="border-t border-pink-100 pt-3">
+                <Field label="Overall" value={intimacy.overall} />
               </div>
             </div>
           </div>
         </TabsContent>
 
-        {/* 面相匹配度 */}
-        <TabsContent value="face" className="space-y-4">
-          <div className="p-4 bg-amber-50 rounded-lg">
-            <div className="flex items-center justify-between mb-4">
-              <span className="font-semibold text-lg">面相匹配度</span>
-              <Badge className="bg-amber-500 text-lg px-3 py-1">{faceReading.score} 分</Badge>
+        {/* Face reading */}
+        <TabsContent value="face" className="mt-5 space-y-4">
+          <div className="rounded-2xl bg-amber-50/70 p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <span className="font-semibold text-slate-800">Face reading match</span>
+              <ScorePill value={faceReading.score} accent="#f59e0b" />
             </div>
-
             <div className="space-y-3">
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">五官协调性</div>
-                <p className="text-sm text-gray-700">{faceReading.harmony}</p>
-              </div>
-
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">面相互补性</div>
-                <p className="text-sm text-gray-700">{faceReading.complementarity}</p>
-              </div>
-
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">福相分析</div>
-                <p className="text-sm text-gray-700">{faceReading.fortune}</p>
-              </div>
+              <Field label="Facial harmony" value={faceReading.harmony} />
+              <Field label="Complementarity" value={faceReading.complementarity} />
+              <Field label="Fortune" value={faceReading.fortune} />
             </div>
           </div>
         </TabsContent>
 
-        {/* 表情契合度 */}
-        <TabsContent value="expression" className="space-y-4">
-          <div className="p-4 bg-green-50 rounded-lg">
-            <div className="flex items-center justify-between mb-4">
+        {/* Expression */}
+        <TabsContent value="expression" className="mt-5 space-y-4">
+          <div className="rounded-2xl bg-emerald-50/70 p-5">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Smile className="h-5 w-5 text-green-600" />
-                <span className="font-semibold text-lg">表情契合度</span>
+                <Smile className="h-5 w-5 text-emerald-500" />
+                <span className="font-semibold text-slate-800">Expression match</span>
               </div>
-              <Badge className="bg-green-500 text-lg px-3 py-1">{expression.score} 分</Badge>
+              <ScorePill value={expression.score} accent="#10b981" />
             </div>
-
             <div className="space-y-3">
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">情绪一致性</div>
-                <p className="text-sm text-gray-700">{expression.emotionalConsistency}</p>
-              </div>
-
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">笑容真实度</div>
-                <p className="text-sm text-gray-700">{expression.smileAuthenticity}</p>
-              </div>
-
-              <div>
-                <div className="font-medium text-sm text-gray-600 mb-1">情感共鸣</div>
-                <p className="text-sm text-gray-700">{expression.emotionalResonance}</p>
-              </div>
+              <Field label="Emotional consistency" value={expression.emotionalConsistency} />
+              <Field label="Smile authenticity" value={expression.smileAuthenticity} />
+              <Field label="Emotional resonance" value={expression.emotionalResonance} />
             </div>
           </div>
         </TabsContent>
       </Tabs>
-    </Card>
+    </div>
   );
 }
 
-// 添加 Sparkles 图标导入
-import { Sparkles } from 'lucide-react';
+function Field({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
+  return (
+    <div>
+      <div className="mb-1 flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-slate-400">
+        {icon}
+        {label}
+      </div>
+      <p className="text-sm leading-relaxed text-slate-600">{value}</p>
+    </div>
+  );
+}

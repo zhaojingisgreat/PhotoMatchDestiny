@@ -4,6 +4,7 @@
 
 import { AIAnalysisResult, OverallResult } from '@/types/analysis';
 import { BaziAnalysisResult } from '@/types/bazi';
+import { ZodiacAnalysisResult } from '@/types/zodiac';
 import { calculateAIOverallScore } from './ai-analysis';
 
 /**
@@ -12,6 +13,7 @@ import { calculateAIOverallScore } from './ai-analysis';
 export function calculateOverallCompatibility(
   aiAnalysis: AIAnalysisResult,
   baziAnalysis: BaziAnalysisResult,
+  zodiacAnalysis: ZodiacAnalysisResult,
   sessionId: string,
   photoData?: string
 ): OverallResult {
@@ -21,49 +23,52 @@ export function calculateOverallCompatibility(
   // 八字分析得分
   const baziScore = baziAnalysis.compatibility.score;
 
-  // 综合得分（AI 60% + 八字 40%）
-  const overallScore = Math.round(aiScore * 0.6 + baziScore * 0.4);
+  // 星座分析得分
+  const zodiacScore = zodiacAnalysis.compatibility.score;
 
-  // 评级
+  // 综合得分（AI 50% + 八字 25% + 星座 25%）
+  const overallScore = Math.round(aiScore * 0.5 + baziScore * 0.25 + zodiacScore * 0.25);
+
+  // Rating
   let rating: OverallResult['rating'];
   if (overallScore >= 90) {
-    rating = '完美契合';
+    rating = 'Perfect Match';
   } else if (overallScore >= 80) {
-    rating = '非常匹配';
+    rating = 'Highly Compatible';
   } else if (overallScore >= 70) {
-    rating = '较为匹配';
+    rating = 'Well Matched';
   } else if (overallScore >= 60) {
-    rating = '基本相配';
+    rating = 'Compatible';
   } else {
-    rating = '需要磨合';
+    rating = 'Needs Work';
   }
 
-  // 综合建议
+  // Overall recommendations
   const recommendations: string[] = [];
 
-  // 从 AI 分析提取建议
+  // Extract suggestions from AI analysis
   if (aiAnalysis.personality.compatibilityScore >= 85) {
-    recommendations.push('你们的性格非常互补，这是长久关系的重要基础。保持真诚沟通，会让感情更加稳固。');
+    recommendations.push('Your personalities complement each other beautifully — a key foundation for a lasting relationship. Keep communicating openly to make your bond even stronger.');
   } else if (aiAnalysis.personality.compatibilityScore < 70) {
-    recommendations.push('性格上存在一定差异，建议多沟通交流，理解并尊重彼此的个性特点。');
+    recommendations.push('There are some personality differences. Lean into open conversation, and understand and respect each other\'s individual traits.');
   }
 
   if (aiAnalysis.intimacy.score >= 85) {
-    recommendations.push('从照片中可以看出你们的亲密度很高，这种自然流露的甜蜜值得珍惜。');
+    recommendations.push('Your photo shows a high level of intimacy — this natural, effortless warmth is worth cherishing.');
   } else if (aiAnalysis.intimacy.score < 70) {
-    recommendations.push('建议在日常生活中增加互动和交流，培养更深厚的默契和亲密感。');
+    recommendations.push('Try adding more everyday interaction and shared moments to deepen your chemistry and closeness.');
   }
 
-  // 从八字分析提取建议
+  // Extract suggestions from Chinese astrology analysis
   recommendations.push(...baziAnalysis.compatibility.suggestions);
 
-  // 总结性建议
+  // Summary recommendation
   if (overallScore >= 80) {
-    recommendations.push('综合来看，你们是非常般配的一对！珍惜这份缘分，用心经营，定能收获幸福美满的人生。');
+    recommendations.push('All things considered, you are a wonderfully matched pair! Cherish this connection, nurture it with care, and a happy future awaits.');
   } else if (overallScore >= 70) {
-    recommendations.push('你们拥有良好的匹配基础，继续保持真诚相待，共同成长，未来可期！');
+    recommendations.push('You have a strong foundation of compatibility. Keep treating each other with sincerity and growing together — the future looks bright!');
   } else {
-    recommendations.push('虽然匹配度中等，但真爱能够超越一切。只要彼此相爱、相互包容，就能创造属于你们的幸福。');
+    recommendations.push('Your compatibility is moderate, but true love can transcend anything. With mutual love and acceptance, you can build your own kind of happiness.');
   }
 
   return {
@@ -72,6 +77,7 @@ export function calculateOverallCompatibility(
     photoData,
     aiAnalysis,
     baziAnalysis,
+    zodiacAnalysis,
     overallScore,
     rating,
     recommendations,

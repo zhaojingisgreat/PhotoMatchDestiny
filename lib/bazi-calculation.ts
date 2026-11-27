@@ -87,8 +87,10 @@ export function calculateBazi(birthDate: Date, name?: string): BaziInfo {
     birthDate,
     siZhu,
     shengXiao,
+    shengXiaoEn: SHENGXIAO_EN[shengXiao],
     wuXing,
     dayGanWuXing,
+    dayGanWuXingEn: WUXING_EN[dayGanWuXing],
   };
 }
 
@@ -130,19 +132,33 @@ function calculateShengXiaoScore(sx1: ShengXiao, sx2: ShengXiao): number {
   }
 }
 
+// Chinese zodiac English names
+const SHENGXIAO_EN: Record<ShengXiao, string> = {
+  '鼠': 'Rat', '牛': 'Ox', '虎': 'Tiger', '兔': 'Rabbit',
+  '龙': 'Dragon', '蛇': 'Snake', '马': 'Horse', '羊': 'Goat',
+  '猴': 'Monkey', '鸡': 'Rooster', '狗': 'Dog', '猪': 'Pig',
+};
+
+// Five elements English names
+const WUXING_EN: Record<WuXing, string> = {
+  '金': 'Metal', '木': 'Wood', '水': 'Water', '火': 'Fire', '土': 'Earth',
+};
+
 /**
- * 生成生肖分析文字
+ * Generate Chinese zodiac analysis text (English)
  */
 function generateShengXiaoAnalysis(sx1: ShengXiao, sx2: ShengXiao): string {
   const compat1 = SHENGXIAO_COMPATIBILITY[sx1];
   const score = calculateShengXiaoScore(sx1, sx2);
+  const e1 = SHENGXIAO_EN[sx1];
+  const e2 = SHENGXIAO_EN[sx2];
 
   if (score >= 85) {
-    return `${sx1}与${sx2}属于上等婚配，天生一对。${sx1}${compat1.best.includes(sx2) ? '与' + sx2 + '相合' : ''}，两人相处和谐，能够互相扶持，共创美好未来。`;
+    return `${e1} and ${e2} are considered an excellent pairing in Chinese astrology — a natural match. ${compat1.best.includes(sx2) ? `${e1} and ${e2} are harmoniously aligned, ` : ''}bringing out the best in each other and building a bright future together.`;
   } else if (score >= 60) {
-    return `${sx1}与${sx2}属于中等婚配。虽不是最佳组合，但只要双方用心经营，也能拥有幸福美满的生活。建议多沟通理解，包容彼此差异。`;
+    return `${e1} and ${e2} are a decent pairing in Chinese zodiac compatibility. While not the most naturally aligned combination, genuine effort and communication can build a happy, lasting relationship.`;
   } else {
-    return `${sx1}与${sx2}在生肖上存在一定相冲。${compat1.worst.includes(sx2) ? '传统命理认为此组合需要更多磨合' : ''}。但现代观念中，爱情的力量能够化解一切，只要真心相爱，就能克服困难。`;
+    return `${e1} and ${e2} have some traditional tension in Chinese astrology. ${compat1.worst.includes(sx2) ? 'This pairing may require more patience and adaptation. ' : ''}That said, real love transcends ancient charts — mutual respect and understanding can overcome any friction.`;
   }
 }
 
@@ -186,32 +202,34 @@ function calculateWuXingScore(wuxing1: WuXingStats, wuxing2: WuXingStats, dayGan
 }
 
 /**
- * 生成五行分析文字
+ * Generate five elements analysis text (English)
  */
 function generateWuXingAnalysis(wuxing1: WuXingStats, wuxing2: WuXingStats, dayGan1: WuXing, dayGan2: WuXing): string {
   const sheng: Record<WuXing, WuXing> = { 金: '水', 水: '木', 木: '火', 火: '土', 土: '金' };
   const ke: Record<WuXing, WuXing> = { 金: '木', 木: '土', 土: '水', 水: '火', 火: '金' };
+  const d1 = WUXING_EN[dayGan1];
+  const d2 = WUXING_EN[dayGan2];
 
-  let analysis = `双方日干分别为${dayGan1}、${dayGan2}。`;
+  let analysis = `The two day-master elements are ${d1} and ${d2}. `;
 
   if (sheng[dayGan1] === dayGan2) {
-    analysis += `${dayGan1}生${dayGan2}，一方能够滋养另一方，关系和谐美满。`;
+    analysis += `${d1} nourishes ${d2} — one partner naturally supports and energizes the other, a harmonious and nurturing dynamic.`;
   } else if (sheng[dayGan2] === dayGan1) {
-    analysis += `${dayGan2}生${dayGan1}，一方能够滋养另一方，关系和谐美满。`;
+    analysis += `${d2} nourishes ${d1} — one partner naturally supports and energizes the other, a harmonious and nurturing dynamic.`;
   } else if (ke[dayGan1] === dayGan2) {
-    analysis += `${dayGan1}克${dayGan2}，可能存在一定制约，需要相互理解包容。`;
+    analysis += `${d1} controls ${d2}, which can create some friction that calls for mutual understanding and patience.`;
   } else if (ke[dayGan2] === dayGan1) {
-    analysis += `${dayGan2}克${dayGan1}，可能存在一定制约，需要相互理解包容。`;
+    analysis += `${d2} controls ${d1}, which can create some friction that calls for mutual understanding and patience.`;
   } else if (dayGan1 === dayGan2) {
-    analysis += `同为${dayGan1}，志趣相投，容易产生共鸣。`;
+    analysis += `Both share the ${d1} element — like-minded and prone to easy resonance.`;
   } else {
-    analysis += `五行关系平和，适合共同发展。`;
+    analysis += `The elemental relationship is calm and well-suited for growing together.`;
   }
 
-  // 分析五行平衡
-  const dominant1 = Object.entries(wuxing1).sort((a, b) => b[1] - a[1])[0][0];
-  const dominant2 = Object.entries(wuxing2).sort((a, b) => b[1] - a[1])[0][0];
-  analysis += `一方${dominant1}旺，另一方${dominant2}旺，各有特点。`;
+  // Analyze dominant elements
+  const dominant1 = Object.entries(wuxing1).sort((a, b) => b[1] - a[1])[0][0] as WuXing;
+  const dominant2 = Object.entries(wuxing2).sort((a, b) => b[1] - a[1])[0][0] as WuXing;
+  analysis += ` One is strong in ${WUXING_EN[dominant1]}, the other in ${WUXING_EN[dominant2]} — each with distinct strengths.`;
 
   return analysis;
 }
@@ -261,17 +279,17 @@ function calculateGanZhiScore(siZhu1: SiZhu, siZhu2: SiZhu): number {
 }
 
 /**
- * 生成天干地支分析文字
+ * Generate heavenly stems & earthly branches analysis text (English)
  */
 function generateGanZhiAnalysis(siZhu1: SiZhu, siZhu2: SiZhu): string {
   const score = calculateGanZhiScore(siZhu1, siZhu2);
 
   if (score >= 80) {
-    return '双方八字多处相合，天干地支配合默契，是难得的良缘。命理上显示两人缘分深厚，能够相互扶持，共度一生。';
+    return 'Your birth charts align in several places, with the heavenly stems and earthly branches working in close harmony — a rare and auspicious match. The reading points to a deep bond and the ability to support each other through a lifetime together.';
   } else if (score >= 60) {
-    return '双方八字有一定相合之处，整体配置尚可。虽非完美组合，但只要用心经营，也能收获美满姻缘。';
+    return 'Your birth charts share some points of alignment and the overall configuration is sound. Not a flawless combination, but with care and effort you can build a happy, lasting union.';
   } else {
-    return '双方八字合化程度一般。建议在相处中多注重沟通和理解，用真心化解命理上的不足。爱情的力量能够超越一切。';
+    return 'The alignment between your charts is moderate. Focus on communication and understanding in daily life, and let sincerity make up for any astrological gaps. The power of love can transcend it all.';
   }
 }
 
@@ -294,29 +312,29 @@ export function calculateCompatibility(bazi1: BaziInfo, bazi2: BaziInfo): BaziCo
 
   let overallAnalysis = '';
   if (score >= 85) {
-    overallAnalysis = '恭喜！从八字命理来看，你们是天生一对，姻缘极佳。无论是生肖、五行还是天干地支，都显示出高度的和谐与互补。珍惜这份难得的缘分，携手共创美好未来！';
+    overallAnalysis = 'Congratulations! From a Chinese astrology perspective, you are a natural match with exceptional affinity. Your zodiac signs, five elements, and heavenly stems & earthly branches all show a high degree of harmony and complementarity. Cherish this rare connection and build a beautiful future together!';
   } else if (score >= 70) {
-    overallAnalysis = '从八字命理来看，你们的配对属于上等。虽不是完美无缺，但整体非常和谐，具备长久发展的良好基础。只要用心经营，必能白头偕老。';
+    overallAnalysis = 'From a Chinese astrology perspective, your pairing is a strong one. Not flawless, but deeply harmonious overall, with a solid foundation for lasting growth. With care and effort, you can build a life together.';
   } else if (score >= 55) {
-    overallAnalysis = '从八字命理来看，你们的配对属于中等偏上。有优势也有需要磨合的地方，但总体来说是可以长久发展的良缘。建议多沟通理解，发挥各自优势。';
+    overallAnalysis = 'From a Chinese astrology perspective, your pairing is above average. There are strengths as well as areas that need adjustment, but overall this is a relationship that can grow and last. Communicate openly and lean into each other\'s strengths.';
   } else {
-    overallAnalysis = '从八字命理来看，你们的配对存在一定挑战。但请记住，命理只是参考，真正的爱情能够超越一切。只要真心相爱、相互包容，就能克服任何困难，收获幸福。';
+    overallAnalysis = 'From a Chinese astrology perspective, your pairing comes with some challenges. But remember — astrology is only a reference. True love transcends it all. With sincerity and mutual acceptance, you can overcome any obstacle and find happiness together.';
   }
 
-  // 生成建议
+  // Generate suggestions
   const suggestions: string[] = [];
   if (shengXiaoScore < 60) {
-    suggestions.push('生肖上存在一定相冲，建议在家居风水上多加注意，选择合适的吉祥物化解。');
+    suggestions.push('There is some zodiac tension — consider harmonizing your shared space with complementary colors and meaningful objects.');
   }
   if (wuXingScore < 60) {
-    suggestions.push('五行上需要平衡，可通过穿衣颜色、饰品配戴等方式调和，增强彼此运势。');
+    suggestions.push('The five elements could be better balanced — clothing colors and accessories can help harmonize and strengthen your combined energy.');
   }
   if (ganZhiScore < 60) {
-    suggestions.push('八字合化程度一般，建议选择良辰吉日举办重要仪式，以增强婚姻运势。');
+    suggestions.push('Chart alignment is moderate — choosing meaningful dates for important milestones can help strengthen the relationship.');
   }
   if (suggestions.length === 0) {
-    suggestions.push('你们的八字配合非常好，继续保持真诚相待，定能幸福美满。');
-    suggestions.push('建议选择双方都旺运的时间举办婚礼，锦上添花。');
+    suggestions.push('Your charts align beautifully — keep treating each other with sincerity and happiness will follow.');
+    suggestions.push('Lean into the moments when you both feel energized and aligned; they are your strongest foundation.');
   }
 
   return {

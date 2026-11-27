@@ -6,9 +6,10 @@ import { OverallResult } from '@/types/analysis';
 import { OverallScore } from '@/components/result-cards/overall-score';
 import { AIAnalysisCard } from '@/components/result-cards/ai-analysis';
 import { BaziAnalysisCard } from '@/components/result-cards/bazi-analysis';
+import { ZodiacAnalysisCard } from '@/components/result-cards/zodiac-analysis';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Download, Lightbulb } from 'lucide-react';
+import { ArrowLeft, Download, Lightbulb, Heart } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ShareButton } from '@/components/share-button';
@@ -18,10 +19,11 @@ export default function ResultPage() {
   const searchParams = useSearchParams();
   const params = useParams();
   const [result, setResult] = useState<OverallResult | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
-    // 从 URL 参数中获取数据
+    // 优先从 URL 参数读取数据（刚完成分析、同一会话内跳转）
     const dataParam = searchParams.get('data');
     if (dataParam) {
       try {
@@ -37,11 +39,42 @@ export default function ResultPage() {
 
         // 追踪分析完成事件
         Analytics.trackAnalysisComplete(parsed.overallScore);
+        return;
       } catch (error) {
         console.error('解析结果数据失败:', error);
         Analytics.trackError('Failed to parse result data');
       }
     }
+
+    // 没有 data 参数（分享链接场景）：按 sessionId 从服务端读取
+    const sessionId = params.sessionId as string | undefined;
+    if (!sessionId) {
+      setNotFound(true);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch(`/api/result/${sessionId}`);
+        if (!response.ok) {
+          if (!cancelled) setNotFound(true);
+          return;
+        }
+        const parsed = await response.json();
+        if (!cancelled) {
+          setResult(parsed);
+          Analytics.trackAnalysisComplete(parsed.overallScore);
+        }
+      } catch (error) {
+        console.error('读取结果失败:', error);
+        if (!cancelled) setNotFound(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams, params.sessionId]);
 
   const handleDownloadPDF = async () => {
@@ -65,7 +98,7 @@ export default function ResultPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `情侣匹配报告_${new Date().toLocaleDateString()}.pdf`;
+      a.download = `compatibility-report-${new Date().toISOString().slice(0, 10)}.pdf`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -79,6 +112,30 @@ export default function ResultPage() {
   };
 
   if (!result) {
+    if (notFound) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-white">
+          <div className="mx-auto max-w-md px-6 text-center">
+            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-pink-50">
+              <Heart className="h-8 w-8 text-pink-400" />
+            </div>
+            <h1 className="mb-2 text-xl font-semibold text-gray-800">
+              This result isn&apos;t available
+            </h1>
+            <p className="mb-6 text-sm text-gray-500">
+              The link may have expired or the result no longer exists. Results are
+              kept for 7 days. Try creating a new analysis.
+            </p>
+            <Link href="/">
+              <button className="rounded-xl bg-pink-500 px-6 py-3 font-medium text-white transition-colors hover:bg-pink-600">
+                Start a New Analysis
+              </button>
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="text-center">
@@ -86,7 +143,7 @@ export default function ResultPage() {
             <div className="absolute inset-0 rounded-full border-4 border-pink-100"></div>
             <div className="absolute inset-0 rounded-full border-4 border-pink-500 border-t-transparent animate-spin"></div>
           </div>
-          <p className="text-lg font-medium text-gray-700">Analyzing your compatibility...</p>
+          <p className="text-lg font-medium text-gray-700">Loading your compatibility...</p>
           <p className="text-sm text-gray-500 mt-2">This may take a few moments</p>
         </div>
       </div>
@@ -96,16 +153,16 @@ export default function ResultPage() {
   return (
     <>
       <GoogleAnalytics />
-      {/* Clean White Background */}
-      <div className="min-h-screen bg-white">
-        {/* Top Navigation Bar - Clean & Modern */}
-        <div className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 py-4">
+      {/* Soft neutral canvas */}
+      <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
+        {/* Top Navigation Bar - frosted glass */}
+        <div className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/70 backdrop-blur-xl">
+          <div className="container mx-auto max-w-5xl px-4 sm:px-6 py-4">
             <div className="flex items-center justify-between gap-4">
               <Link href="/">
-                <button className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors">
-                  <ArrowLeft className="h-4 w-4 text-gray-600" />
-                  <span className="text-sm font-medium text-gray-700">Back to Home</span>
+                <button className="flex items-center gap-2 rounded-xl px-4 py-2 transition-colors hover:bg-slate-100">
+                  <ArrowLeft className="h-4 w-4 text-slate-500" />
+                  <span className="text-sm font-medium text-slate-700">Back to Home</span>
                 </button>
               </Link>
 
@@ -118,7 +175,7 @@ export default function ResultPage() {
                 <button
                   onClick={handleDownloadPDF}
                   disabled={isDownloading}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-gradient-to-r from-pink-500 to-pink-600 text-white font-medium hover:from-pink-600 hover:to-pink-700 disabled:opacity-50 transition-all shadow-md hover:shadow-lg"
+                  className="flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 font-medium text-white transition-all hover:bg-slate-700 disabled:opacity-50"
                 >
                   {isDownloading ? (
                     <>
@@ -138,19 +195,19 @@ export default function ResultPage() {
         </div>
 
         {/* Main Content Area */}
-        <div className="container mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12">
-          {/* Hero Score Section - Large & Prominent */}
+        <div className="container mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-12">
+          {/* Hero Score Section */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="mb-12"
+            className="mb-8"
           >
             <OverallScore score={result.overallScore} rating={result.rating} />
           </motion.div>
 
-          {/* Analysis Sections - Clean Card Grid */}
-          <div className="space-y-8">
+          {/* Analysis Sections */}
+          <div className="space-y-6">
             {/* AI Analysis Card */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -160,49 +217,60 @@ export default function ResultPage() {
               <AIAnalysisCard analysis={result.aiAnalysis} />
             </motion.div>
 
-            {/* BaZi Analysis Card */}
+            {/* Zodiac Analysis Card */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
-              <BaziAnalysisCard analysis={result.baziAnalysis} />
+              <ZodiacAnalysisCard analysis={result.zodiacAnalysis} />
             </motion.div>
 
-            {/* Recommendations Section - Clean & Actionable */}
+            {/* BaZi Analysis Card */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.3 }}
-              className="bg-gradient-to-br from-pink-50 to-purple-50 rounded-2xl p-8 border border-pink-100"
+            >
+              <BaziAnalysisCard analysis={result.baziAnalysis} />
+            </motion.div>
+
+            {/* Recommendations Section */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              className="rounded-[28px] border border-slate-200/70 bg-white/70 p-6 backdrop-blur-xl shadow-[0_6px_30px_rgba(15,23,42,0.05)] sm:p-8"
             >
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-pink-500 flex items-center justify-center flex-shrink-0">
-                  <Lightbulb className="h-6 w-6 text-white" />
+                <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-white">
+                  <Lightbulb className="h-5 w-5" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-2xl font-semibold text-gray-900 mb-4">
+                  <h3 className="mb-4 text-xl font-semibold text-slate-900">
                     Relationship Insights
                   </h3>
-                  <div className="prose prose-pink max-w-none">
-                    <p className="text-gray-700 leading-relaxed">
-                      {result.aiAnalysis?.personality?.compatibilityAnalysis ||
-                       'Your compatibility analysis shows a strong foundation for a lasting relationship. Continue nurturing your connection through open communication and mutual respect.'}
-                    </p>
-                  </div>
+                  <ul className="space-y-3">
+                    {result.recommendations?.slice(0, 5).map((rec, i) => (
+                      <li key={i} className="flex gap-3 text-sm leading-relaxed text-slate-600">
+                        <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-rose-400" />
+                        <span>{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             </motion.div>
 
-            {/* Disclaimer - Subtle & Professional */}
+            {/* Disclaimer */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="text-center py-8"
+              transition={{ duration: 0.5, delay: 0.5 }}
+              className="py-8 text-center"
             >
-              <p className="text-sm text-gray-500 max-w-2xl mx-auto leading-relaxed">
-                <strong className="font-semibold text-gray-700">Disclaimer:</strong>
+              <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-400">
+                <strong className="font-semibold text-slate-500">Disclaimer:</strong>
                 {' '}This analysis is provided for entertainment purposes only and should not be considered professional relationship advice. Results are based on AI interpretation and traditional beliefs.
               </p>
             </motion.div>

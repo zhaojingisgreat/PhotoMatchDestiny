@@ -1,39 +1,38 @@
 /**
- * AI 照片分析模块
- * 支持 DeepSeek API（Anthropic 兼容格式）
+ * AI photo analysis module
+ * Uses a vision-capable Anthropic Claude model (Messages API)
  */
 
 import { AIAnalysisResult } from '@/types/analysis';
 import { PHOTO_ANALYSIS_PROMPT } from './prompts';
 
 /**
- * 分析情侣照片
- * @param imageBuffer 图片 Buffer 数据
- * @param mimeType 图片 MIME 类型
- * @returns AI 分析结果
+ * Analyze a couple's photo
+ * @param imageBuffer Image buffer data
+ * @param mimeType Image MIME type
+ * @returns AI analysis result
  */
 export async function analyzePhoto(
   imageBuffer: Buffer,
   mimeType: string = 'image/jpeg'
 ): Promise<AIAnalysisResult> {
   try {
-    // 将图片转为 base64
+    // Convert the image to base64
     const base64Image = imageBuffer.toString('base64');
-    const dataUrl = `data:${mimeType};base64,${base64Image}`;
 
-    // DeepSeek API 配置（Anthropic 兼容端点）
-    const apiKey = process.env.DEEPSEEK_API_KEY || '';
-    const baseURL = 'https://api.deepseek.com/anthropic';
-    const model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
+    // Vision API configuration (Anthropic Claude Messages API)
+    const apiKey = process.env.ANTHROPIC_API_KEY || '';
+    const baseURL = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
+    const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 
-    console.log('🔧 API 配置:', {
+    console.log('🔧 API config:', {
       baseURL,
       model,
       hasApiKey: !!apiKey,
       apiKeyPrefix: apiKey.substring(0, 10) + '...',
     });
 
-    // 使用 Claude 原生格式（DeepSeek Anthropic 兼容）
+    // Anthropic Claude native Messages format (vision-capable)
     const requestBody = {
       model: model,
       max_tokens: 4000,
@@ -42,11 +41,11 @@ export async function analyzePhoto(
           role: 'user',
           content: [
             {
-              type: 'image',  // Claude 原生格式
+              type: 'image',  // Claude native format
               source: {
                 type: 'base64',
                 media_type: mimeType as 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp',
-                data: base64Image,  // 纯 base64，不带 data URL 前缀
+                data: base64Image,  // raw base64, no data URL prefix
               },
             },
             {
@@ -58,9 +57,9 @@ export async function analyzePhoto(
       ],
     };
 
-    console.log('📤 发送请求到:', `${baseURL}/v1/messages`);
-    console.log('📦 请求格式: Anthropic Claude 原生格式 (DeepSeek compatible)');
-    console.log('📝 请求体预览:', {
+    console.log('📤 Sending request to:', `${baseURL}/v1/messages`);
+    console.log('📦 Request format: Anthropic Claude Messages (vision)');
+    console.log('📝 Request preview:', {
       model,
       max_tokens: 4000,
       messages: [{
@@ -76,7 +75,7 @@ export async function analyzePhoto(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': apiKey,  // Anthropic 使用 x-api-key，不是 Authorization
+        'x-api-key': apiKey,  // Anthropic uses x-api-key, not Authorization
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify(requestBody),
@@ -84,42 +83,41 @@ export async function analyzePhoto(
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('❌ API 错误详情:', {
+      console.error('❌ API error:', {
         status: response.status,
         statusText: response.statusText,
         error: errorText,
       });
-      throw new Error(`API 调用失败: ${response.status} - ${errorText}`);
+      throw new Error(`API request failed: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
 
-    // 提取响应文本（Anthropic 格式）
+    // Extract response text (Anthropic format)
     const responseText = data.content?.[0]?.text || '';
 
     if (!responseText) {
-      throw new Error('API 返回空响应');
+      throw new Error('API returned an empty response');
     }
 
-    // 解析 JSON 响应
+    // Parse the JSON response
     const result = parseAIResponse(responseText);
 
     return result;
   } catch (error) {
-    console.error('AI 照片分析失败:', error);
-    throw new Error(error instanceof Error ? error.message : 'AI 照片分析失败，请稍后重试');
+    console.error('AI photo analysis failed:', error);
+    throw new Error(error instanceof Error ? error.message : 'AI photo analysis failed, please try again later');
   }
 }
 
 /**
- * 解析 AI 返回的 JSON 响应
+ * Parse AI response JSON
  */
 function parseAIResponse(responseText: string): AIAnalysisResult {
   try {
-    // 尝试直接解析 JSON
     const cleaned = responseText.trim();
 
-    // 如果响应包含 markdown 代码块，提取其中的 JSON
+    // Extract JSON from markdown code blocks if present
     let jsonText = cleaned;
     if (cleaned.startsWith('```')) {
       const match = cleaned.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
@@ -130,65 +128,65 @@ function parseAIResponse(responseText: string): AIAnalysisResult {
 
     const parsed = JSON.parse(jsonText);
 
-    // 验证返回的数据结构
+    // Validate the returned data structure
     if (!parsed.appearance || !parsed.personality || !parsed.intimacy || !parsed.faceReading || !parsed.expression) {
-      throw new Error('AI 返回的数据结构不完整');
+      throw new Error('Incomplete data structure in AI response');
     }
 
     return parsed as AIAnalysisResult;
   } catch (error) {
-    console.error('解析 AI 响应失败:', error);
-    console.error('原始响应:', responseText);
+    console.error('Failed to parse AI response:', error);
+    console.error('Raw response:', responseText);
 
-    // 返回默认结构（避免程序崩溃）
+    // Return default structure to prevent crashes
     return getDefaultAnalysisResult();
   }
 }
 
 /**
- * 获取默认分析结果（作为降级方案）
+ * Default analysis result (fallback)
  */
 function getDefaultAnalysisResult(): AIAnalysisResult {
   return {
     appearance: {
       person1Score: 75,
-      person1Comment: '整体形象良好，气质出众',
+      person1Comment: 'Great overall presentation with a confident, natural look.',
       person2Score: 75,
-      person2Comment: '容貌清秀，气质优雅',
+      person2Comment: 'Attractive features with a warm, elegant presence.',
       matchScore: 75,
     },
     personality: {
-      person1Traits: ['阳光', '成熟', '稳重'],
-      person1Analysis: '从照片中可以看出，展现出成熟稳重的气质，笑容自然，给人以可靠的感觉。',
-      person2Traits: ['温柔', '细腻', '优雅'],
-      person2Analysis: '从照片中可以看出,气质温柔优雅，眼神温和，展现出细腻的个性特征。',
+      person1Traits: ['Confident', 'Warm', 'Grounded'],
+      person1Analysis: 'The photo suggests a mature, dependable personality with a genuine and relaxed smile.',
+      person2Traits: ['Gentle', 'Thoughtful', 'Graceful'],
+      person2Analysis: 'The photo conveys a gentle, perceptive nature with soft, expressive eyes.',
       compatibilityScore: 78,
-      compatibilityAnalysis: '两人性格形成良好互补，一方成熟稳重，一方温柔细腻，能够相互支持，共同成长。',
+      compatibilityAnalysis: 'The two personalities complement each other well — one brings steadiness, the other brings warmth, creating a balanced and supportive dynamic.',
     },
     intimacy: {
       score: 80,
-      bodyLanguage: '两人身体自然靠近，显示出舒适的亲密距离，相处默契。',
-      eyeContact: '眼神中流露出对彼此的关注和爱意，情感连接明显。',
-      interaction: '互动状态自然，笑容真实，显示出良好的默契和感情基础。',
-      overall: '从照片中可以感受到两人真挚的感情和深厚的亲密感，是一对有爱的情侣。',
+      bodyLanguage: 'Natural proximity and relaxed posture signal genuine comfort with each other.',
+      eyeContact: 'Mutual attention and warmth are clearly visible in the gaze.',
+      interaction: 'Authentic smiles and easy interaction suggest strong rapport.',
+      overall: 'The photo radiates real affection and a deep sense of ease — a couple clearly at home with one another.',
     },
     faceReading: {
       score: 75,
-      harmony: '双方面部轮廓协调，五官比例均衡，整体气质和谐统一。',
-      complementarity: '面相特征形成互补，一方略显阳刚，一方柔和娴静，刚柔并济。',
-      fortune: '从面相来看，双方均为有福之相，眉眼舒展，预示着未来生活幸福美满。',
+      harmony: 'Facial proportions are well-matched, with harmonious overall energy.',
+      complementarity: 'Subtle contrasts in features create a pleasing balance between strength and softness.',
+      fortune: 'Open, relaxed expressions suggest positive emotional wellbeing and a hopeful shared future.',
     },
     expression: {
       score: 82,
-      emotionalConsistency: '两人表情状态一致，都展现出喜悦的情绪，情感同步度高。',
-      smileAuthenticity: '笑容自然真实，发自内心，不是刻意摆拍，显示出真实的快乐。',
-      emotionalResonance: '能够感受到两人之间的情感共鸣和心灵相通，这是珍贵的品质。',
+      emotionalConsistency: 'Both expressions are in sync, conveying shared joy and high emotional alignment.',
+      smileAuthenticity: 'Smiles appear genuine and unforced, reflecting real happiness rather than a pose.',
+      emotionalResonance: 'A tangible emotional connection comes through — a rare and meaningful quality.',
     },
   };
 }
 
 /**
- * 计算 AI 分析的综合评分
+ * Calculate overall AI analysis score
  */
 export function calculateAIOverallScore(aiResult: AIAnalysisResult): number {
   const {
@@ -199,7 +197,7 @@ export function calculateAIOverallScore(aiResult: AIAnalysisResult): number {
     expression,
   } = aiResult;
 
-  // 加权平均
+  // Weighted average
   const score =
     appearance.matchScore * 0.15 +
     personality.compatibilityScore * 0.25 +

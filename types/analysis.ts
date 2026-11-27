@@ -3,6 +3,7 @@
  */
 
 import { BaziAnalysisResult } from './bazi';
+import { ZodiacAnalysisResult } from './zodiac';
 
 // AI 照片分析结果
 export interface AIAnalysisResult {
@@ -65,9 +66,12 @@ export interface OverallResult {
   // 八字分析
   baziAnalysis: BaziAnalysisResult;
 
+  // 星座分析
+  zodiacAnalysis: ZodiacAnalysisResult;
+
   // 综合匹配度
   overallScore: number; // 0-100，综合所有维度
-  rating: '完美契合' | '非常匹配' | '较为匹配' | '基本相配' | '需要磨合'; // 评级
+  rating: 'Perfect Match' | 'Highly Compatible' | 'Well Matched' | 'Compatible' | 'Needs Work'; // 评级
 
   // 综合建议
   recommendations: string[];
