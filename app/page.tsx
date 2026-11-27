@@ -81,6 +81,15 @@ export default function HomePage() {
         body: formData,
       });
 
+      // Guard against non-JSON responses (e.g. a platform error HTML page)
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        if (response.status === 413) {
+          throw new Error('Your photo is too large. Please choose a smaller image and try again.');
+        }
+        throw new Error('The server had a problem processing your request. Please try again in a moment.');
+      }
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Analysis failed');

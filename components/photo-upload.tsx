@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import Image from 'next/image';
+import imageCompression from 'browser-image-compression';
 
 interface PhotoUploadProps {
   onPhotoChange: (file: File | null) => void;
@@ -12,8 +13,9 @@ interface PhotoUploadProps {
 export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
 
-  const handleFile = useCallback((file: File) => {
+  const handleFile = useCallback(async (file: File) => {
     // Validate file type
     if (!file.type.startsWith('image/')) {
       alert('Please upload an image file');
@@ -26,15 +28,39 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
       return;
     }
 
+    // Compress in the browser BEFORE upload.
+    // Vercel serverless functions reject request bodies larger than 4.5MB,
+    // so we shrink the image to stay well under that limit (and speed uploads).
+    setIsCompressing(true);
+    let uploadFile = file;
+    try {
+      uploadFile = await imageCompression(file, {
+        maxSizeMB: 1,
+        maxWidthOrHeight: 1920,
+        useWebWorker: true,
+        fileType: 'image/jpeg',
+      });
+    } catch (err) {
+      console.error('Image compression failed, falling back to original:', err);
+      // If compression fails and the original is too large for the server, warn the user.
+      if (file.size > 4 * 1024 * 1024) {
+        alert('This image is too large to process. Please choose a smaller one (under 4MB).');
+        setIsCompressing(false);
+        return;
+      }
+      uploadFile = file;
+    }
+    setIsCompressing(false);
+
     // Create preview
     const reader = new FileReader();
     reader.onloadend = () => {
       setPreview(reader.result as string);
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(uploadFile);
 
     // Notify parent component
-    onPhotoChange(file);
+    onPhotoChange(uploadFile);
   }, [onPhotoChange]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -112,7 +138,9 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
                        hover:bg-muted/20 transition-colors duration-200"
           >
             <div className="rounded-full bg-primary/10 p-6 transition-transform duration-200 hover:scale-110">
-              {isDragging ? (
+              {isCompressing ? (
+                <Loader2 className="h-10 w-10 text-primary animate-spin" />
+              ) : isDragging ? (
                 <Upload className="h-10 w-10 text-primary animate-bounce" />
               ) : (
                 <ImageIcon className="h-10 w-10 text-primary" />
@@ -121,7 +149,7 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
 
             <div>
               <p className="text-xl font-medium text-foreground mb-2">
-                {isDragging ? 'Drop photo here' : 'Drag photo here'}
+                {isCompressing ? 'Optimizing photo…' : isDragging ? 'Drop photo here' : 'Drag photo here'}
               </p>
               <p className="text-base text-muted-foreground">
                 or click to select file
