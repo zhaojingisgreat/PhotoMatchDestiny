@@ -26,13 +26,6 @@ export async function analyzePhoto(
     const baseURL = process.env.WANJIE_BASE_URL || 'https://maas-openapi.wanjiedata.com/api';
     const model = process.env.WANJIE_MODEL || 'deepseek-v4.1-flash-1017';
 
-    console.log('🔧 API config:', {
-      baseURL,
-      model,
-      hasApiKey: !!apiKey,
-      apiKeyPrefix: apiKey.substring(0, 10) + '...',
-    });
-
     // OpenAI-compatible chat completions format (vision-capable)
     const requestBody = {
       model: model,
@@ -55,20 +48,6 @@ export async function analyzePhoto(
         },
       ],
     };
-
-    console.log('📤 Sending request to:', `${baseURL}/v1/chat/completions`);
-    console.log('📦 Request format: OpenAI-compatible chat completions (vision)');
-    console.log('📝 Request preview:', {
-      model,
-      max_tokens: 4000,
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'image_url', image_url: { url: 'data:...base64...' } },
-          { type: 'text', text: PHOTO_ANALYSIS_PROMPT.substring(0, 100) + '...' }
-        ]
-      }]
-    });
 
     const response = await fetch(`${baseURL}/v1/chat/completions`, {
       method: 'POST',

@@ -18,7 +18,7 @@ import { OverallResult } from '@/types/analysis';
 // used in the BaZi pillars (e.g. 甲子).
 Font.register({
   family: 'Noto Sans SC',
-  src: 'https://fonts.gstatic.com/s/notosanssc/v36/k3kXo84MPvpLmixcA63oeALhL4iJ-Q7m8w.ttf',
+  src: 'https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FnYw.ttf',
 });
 
 // Style definitions
