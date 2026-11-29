@@ -16,6 +16,27 @@ export async function POST(request: NextRequest) {
   try {
     const result: OverallResult = await request.json();
 
+    // 校验核心数据结构，避免不完整/旧版数据导致 PDF 渲染时解构崩溃
+    if (
+      !result ||
+      !result.aiAnalysis ||
+      !result.baziAnalysis?.person1 ||
+      !result.baziAnalysis?.person2 ||
+      !result.baziAnalysis?.compatibility ||
+      !result.zodiacAnalysis ||
+      !Array.isArray(result.recommendations)
+    ) {
+      console.error('生成 PDF 失败: 结果数据不完整', {
+        hasAi: Boolean(result?.aiAnalysis),
+        hasBazi: Boolean(result?.baziAnalysis),
+        hasZodiac: Boolean(result?.zodiacAnalysis),
+      });
+      return NextResponse.json(
+        { error: '结果数据不完整，无法生成 PDF。请重新进行一次分析后再下载。' },
+        { status: 400 }
+      );
+    }
+
     // 生成 PDF 流
     const pdfDoc = PDFReport({ result });
     const stream = await renderToStream(pdfDoc);
@@ -31,7 +52,7 @@ export async function POST(request: NextRequest) {
     return new NextResponse(buffer, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="情侣匹配报告_${new Date().toLocaleDateString('zh-CN')}.pdf"`,
+        'Content-Disposition': `attachment; filename="compatibility-report-${new Date().toISOString().slice(0, 10)}.pdf"`,
         'Content-Length': buffer.length.toString(),
       },
     });

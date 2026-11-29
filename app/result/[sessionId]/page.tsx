@@ -91,7 +91,14 @@ export default function ResultPage() {
       });
 
       if (!response.ok) {
-        throw new Error('生成 PDF 失败');
+        let message = 'Failed to generate PDF. Please try again.';
+        try {
+          const errorData = await response.json();
+          if (errorData?.error) message = errorData.error;
+        } catch {
+          // 响应不是 JSON，沿用默认文案
+        }
+        throw new Error(message);
       }
 
       const blob = await response.blob();
@@ -105,7 +112,7 @@ export default function ResultPage() {
       document.body.removeChild(a);
     } catch (error) {
       console.error('下载 PDF 失败:', error);
-      alert('下载失败，请稍后重试');
+      alert(error instanceof Error ? error.message : 'Download failed. Please try again.');
     } finally {
       setIsDownloading(false);
     }
