@@ -88,13 +88,13 @@ const styles = StyleSheet.create({
 
   // Generic
   section: {
-    marginBottom: 20,
+    marginBottom: 14,
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#1f2937',
-    marginBottom: 15,
+    marginBottom: 10,
     paddingBottom: 8,
     borderBottom: '2 solid #e5e7eb',
   },
@@ -293,7 +293,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
         </View>
 
-        <Text style={styles.footer} fixed>Page 2 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
       </Page>
 
       {/* Intimacy & face reading page */}
@@ -342,7 +342,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
         </View>
 
-        <Text style={styles.footer} fixed>Page 3 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
       </Page>
 
       {/* BaZi (Four Pillars) page */}
@@ -428,7 +428,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
         </View>
 
-        <Text style={styles.footer} fixed>Page 4 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
       </Page>
 
       {/* Summary & recommendations page */}
@@ -442,7 +442,7 @@ export function PDFReport({ result }: PDFReportProps) {
 
         <View style={styles.recommendationBox}>
           <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1e40af', marginBottom: 10 }}>
-            💡 Relationship insights
+            Relationship insights
           </Text>
           {recommendations.map((rec, index) => (
             <Text key={index} style={styles.recommendationItem}>
@@ -468,7 +468,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </Text>
         </View>
 
-        <Text style={styles.footer} fixed>Page 5 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
       </Page>
     </Document>
   );
