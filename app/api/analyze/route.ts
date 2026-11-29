@@ -4,7 +4,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import sharp from 'sharp';
 import { analyzePhoto } from '@/lib/ai-analysis';
 import { analyzeBazi } from '@/lib/bazi-calculation';
 import { analyzeZodiac } from '@/lib/zodiac-calculation';
@@ -63,14 +62,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 读取图片数据
+    // 读取图片数据（图片已在浏览器端压缩到 ≤1MB、≤1920px，服务端无需再处理）
     const photoBuffer = Buffer.from(await photo.arrayBuffer());
-
-    // 使用 sharp 压缩图片（限制最大尺寸和质量）
-    const processedImageBuffer = await sharp(photoBuffer)
-      .resize(1920, 1920, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 85 })
-      .toBuffer();
+    const photoMimeType = photo.type || 'image/jpeg';
 
     // 生成 sessionId
     const sessionId = Date.now().toString(36) + Math.random().toString(36).substring(2);
@@ -78,7 +72,7 @@ export async function POST(request: NextRequest) {
     // 并行执行 AI 分析和八字计算
     const [aiAnalysis, baziAnalysis] = await Promise.all([
       // AI 照片分析
-      analyzePhoto(processedImageBuffer, 'image/jpeg'),
+      analyzePhoto(photoBuffer, photoMimeType),
 
       // 八字计算
       analyzeBazi(
