@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import path from 'path';
 import {
   Document,
   Page,
@@ -14,12 +15,35 @@ import {
 } from '@react-pdf/renderer';
 import { OverallResult } from '@/types/analysis';
 
-// Register a font that covers both Latin text and the Chinese characters
-// used in the BaZi pillars (e.g. 甲子).
+// Register a bundled font subset that covers the Chinese characters used in
+// the BaZi pillars (e.g. 甲子). We load it from a local file shipped with the
+// app instead of a remote URL — remote font URLs can 404 or change, which
+// previously broke PDF generation entirely in production.
+const fontPath = path.join(process.cwd(), 'assets', 'fonts', 'NotoSansSC-subset.ttf');
 Font.register({
   family: 'Noto Sans SC',
-  src: 'https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FnYw.ttf',
+  src: fontPath,
 });
+
+// Disable hyphenation (it mangles pinyin and Chinese); keep words intact.
+Font.registerHyphenationCallback((word) => [word]);
+
+// Heavenly Stems (天干) and Earthly Branches (地支) → pinyin with tone marks,
+// so the PDF reads for an international audience alongside the Chinese glyphs.
+const GAN_PINYIN: Record<string, string> = {
+  '甲': 'Jiǎ', '乙': 'Yǐ', '丙': 'Bǐng', '丁': 'Dīng', '戊': 'Wù',
+  '己': 'Jǐ', '庚': 'Gēng', '辛': 'Xīn', '壬': 'Rén', '癸': 'Guǐ',
+};
+const ZHI_PINYIN: Record<string, string> = {
+  '子': 'Zǐ', '丑': 'Chǒu', '寅': 'Yín', '卯': 'Mǎo', '辰': 'Chén', '巳': 'Sì',
+  '午': 'Wǔ', '未': 'Wèi', '申': 'Shēn', '酉': 'Yǒu', '戌': 'Xū', '亥': 'Hài',
+};
+
+// Format a pillar as "甲子 (Jiǎ Zǐ)" — Chinese glyphs plus pinyin.
+function formatPillar(gan: string, zhi: string): string {
+  const py = `${GAN_PINYIN[gan] || gan} ${ZHI_PINYIN[zhi] || zhi}`;
+  return `${gan}${zhi} (${py})`;
+}
 
 // Style definitions
 const styles = StyleSheet.create({
@@ -335,15 +359,15 @@ export function PDFReport({ result }: PDFReportProps) {
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Year pillar</Text>
-              <Text style={styles.baziValue}>{person1.siZhu.year.gan}{person1.siZhu.year.zhi}</Text>
+              <Text style={styles.baziValue}>{formatPillar(person1.siZhu.year.gan, person1.siZhu.year.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Month pillar</Text>
-              <Text style={styles.baziValue}>{person1.siZhu.month.gan}{person1.siZhu.month.zhi}</Text>
+              <Text style={styles.baziValue}>{formatPillar(person1.siZhu.month.gan, person1.siZhu.month.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Day pillar</Text>
-              <Text style={styles.baziValue}>{person1.siZhu.day.gan}{person1.siZhu.day.zhi}</Text>
+              <Text style={styles.baziValue}>{formatPillar(person1.siZhu.day.gan, person1.siZhu.day.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Core element</Text>
@@ -359,15 +383,15 @@ export function PDFReport({ result }: PDFReportProps) {
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Year pillar</Text>
-              <Text style={styles.baziValue}>{person2.siZhu.year.gan}{person2.siZhu.year.zhi}</Text>
+              <Text style={styles.baziValue}>{formatPillar(person2.siZhu.year.gan, person2.siZhu.year.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Month pillar</Text>
-              <Text style={styles.baziValue}>{person2.siZhu.month.gan}{person2.siZhu.month.zhi}</Text>
+              <Text style={styles.baziValue}>{formatPillar(person2.siZhu.month.gan, person2.siZhu.month.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Day pillar</Text>
-              <Text style={styles.baziValue}>{person2.siZhu.day.gan}{person2.siZhu.day.zhi}</Text>
+              <Text style={styles.baziValue}>{formatPillar(person2.siZhu.day.gan, person2.siZhu.day.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>Core element</Text>
