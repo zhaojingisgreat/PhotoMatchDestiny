@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    height: '100%',
+    flexGrow: 1,
   },
   coverTitle: {
     fontSize: 36,
@@ -233,7 +233,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </Text>
         </View>
 
-        <Text style={styles.footer}>© 2026 PhotoMatchDestiny · Powered by Claude AI</Text>
+        <Text style={styles.footer} fixed>© 2026 PhotoMatchDestiny · Powered by Claude AI</Text>
       </Page>
 
       {/* AI analysis page */}
@@ -293,7 +293,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
         </View>
 
-        <Text style={styles.footer}>Page 2 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed>Page 2 · PhotoMatchDestiny</Text>
       </Page>
 
       {/* Intimacy & face reading page */}
@@ -342,7 +342,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
         </View>
 
-        <Text style={styles.footer}>Page 3 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed>Page 3 · PhotoMatchDestiny</Text>
       </Page>
 
       {/* BaZi (Four Pillars) page */}
@@ -428,7 +428,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
         </View>
 
-        <Text style={styles.footer}>Page 4 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed>Page 4 · PhotoMatchDestiny</Text>
       </Page>
 
       {/* Summary & recommendations page */}
@@ -468,7 +468,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </Text>
         </View>
 
-        <Text style={styles.footer}>Page 5 · PhotoMatchDestiny</Text>
+        <Text style={styles.footer} fixed>Page 5 · PhotoMatchDestiny</Text>
       </Page>
     </Document>
   );
