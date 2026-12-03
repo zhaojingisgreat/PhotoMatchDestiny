@@ -14,12 +14,24 @@ import {
   Font,
 } from '@react-pdf/renderer';
 import { OverallResult } from '@/types/analysis';
+import { LOCALES, HTML_LANG, type Locale } from '@/lib/i18n/config';
+import { getMessages, translate } from '@/lib/i18n/t';
+import { getShengXiaoName } from '@/lib/i18n/display/shengxiao';
+import { getWuXingName } from '@/lib/i18n/display/wuxing';
+import { getRatingName } from '@/lib/i18n/display/rating';
+import { buildBaziProse } from '@/lib/i18n/prose/bazi';
+import { buildRecommendations } from '@/lib/i18n/prose/recommendations';
 
-// Register a bundled font subset that covers the Chinese characters used in
-// the BaZi pillars (e.g. 甲子). We load it from a local file shipped with the
-// app instead of a remote URL — remote font URLs can 404 or change, which
-// previously broke PDF generation entirely in production.
-const fontPath = path.join(process.cwd(), 'assets', 'fonts', 'NotoSansSC-subset.ttf');
+function resolveLocale(value: unknown): Locale {
+  return LOCALES.includes(value as Locale) ? (value as Locale) : 'en';
+}
+
+// Register the full Noto Sans CJK SC font (pan-CJK: Simplified/Traditional
+// Chinese, Japanese kana, Korean hangul, Latin with accents) so reports in
+// every supported language render complete glyphs. We load it from a local
+// file shipped with the app instead of a remote URL — remote font URLs can
+// 404 or change, which previously broke PDF generation entirely in production.
+const fontPath = path.join(process.cwd(), 'assets', 'fonts', 'NotoSansCJKsc-Regular.otf');
 Font.register({
   family: 'Noto Sans SC',
   src: fontPath,
@@ -212,41 +224,49 @@ interface PDFReportProps {
 }
 
 export function PDFReport({ result }: PDFReportProps) {
-  const { overallScore, rating, aiAnalysis, baziAnalysis, recommendations } = result;
+  const { overallScore, rating, aiAnalysis, baziAnalysis } = result;
   const { person1, person2, compatibility } = baziAnalysis;
+  const locale = resolveLocale(result.locale);
+  const messages = getMessages(locale);
+  const tr = (key: string) => translate(messages, key);
+  const baziProse = buildBaziProse(baziAnalysis, locale);
+  const recommendations = buildRecommendations(result, locale);
+  const generatedAt = new Date(result.timestamp).toLocaleString(HTML_LANG[locale]);
+  const pageFooter = (pageNumber: number) =>
+    `${pageNumber} · ${tr('pdf.pageFooter')}`;
 
   return (
     <Document>
       {/* Cover page */}
       <Page size="A4" style={styles.page}>
         <View style={styles.cover}>
-          <Text style={styles.coverTitle}>Couple Compatibility Report</Text>
-          <Text style={styles.coverSubtitle}>AI Photo Analysis + Astrology + BaZi</Text>
+          <Text style={styles.coverTitle}>{tr('pdf.coverTitle')}</Text>
+          <Text style={styles.coverSubtitle}>{tr('pdf.coverSubtitle')}</Text>
 
           <Text style={styles.coverScore}>{overallScore}</Text>
-          <Text style={{ fontSize: 16, color: '#6b7280', marginBottom: 20 }}>Overall compatibility</Text>
+          <Text style={{ fontSize: 16, color: '#6b7280', marginBottom: 20 }}>{tr('pdf.coverOverall')}</Text>
 
-          <Text style={styles.coverRating}>{rating}</Text>
+          <Text style={styles.coverRating}>{getRatingName(rating, locale)}</Text>
 
           <Text style={{ fontSize: 10, color: '#9ca3af', marginTop: 40 }}>
-            Generated: {new Date(result.timestamp).toLocaleString('en-US')}
+            {tr('pdf.generated')} {generatedAt}
           </Text>
         </View>
 
-        <Text style={styles.footer} fixed>© 2026 PhotoMatchDestiny · Powered by Claude AI</Text>
+        <Text style={styles.footer} fixed>{tr('pdf.footer')}</Text>
       </Page>
 
       {/* AI analysis page */}
       <Page size="A4" style={styles.page}>
-        <Text style={styles.sectionTitle}>In-depth AI Photo Analysis</Text>
-        <Text style={styles.sectionSubtitle}>Professional reading powered by Claude Vision</Text>
+        <Text style={styles.sectionTitle}>{tr('pdf.aiTitle')}</Text>
+        <Text style={styles.sectionSubtitle}>{tr('pdf.aiSubtitle')}</Text>
 
         {/* Appearance scores */}
         <View style={styles.section}>
-          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>Appearance</Text>
+          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>{tr('pdf.appearance')}</Text>
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Person 1</Text>
+            <Text style={styles.scoreLabel}>{tr('common.person1')}</Text>
             <Text style={styles.scoreValue}>{aiAnalysis.appearance.person1Score} / 100</Text>
             <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 5 }}>
               {aiAnalysis.appearance.person1Comment}
@@ -254,7 +274,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Person 2</Text>
+            <Text style={styles.scoreLabel}>{tr('common.person2')}</Text>
             <Text style={styles.scoreValue}>{aiAnalysis.appearance.person2Score} / 100</Text>
             <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 5 }}>
               {aiAnalysis.appearance.person2Comment}
@@ -262,140 +282,140 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #ec4899' }]}>
-            <Text style={styles.scoreLabel}>Overall appearance match</Text>
+            <Text style={styles.scoreLabel}>{tr('pdf.overallAppearance')}</Text>
             <Text style={styles.scoreValue}>{aiAnalysis.appearance.matchScore} / 100</Text>
           </View>
         </View>
 
         {/* Personality */}
         <View style={styles.section}>
-          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>Personality</Text>
+          <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>{tr('pdf.personality')}</Text>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', marginBottom: 4 }}>
-              Person 1: {aiAnalysis.personality.person1Traits.join(', ')}
+              {tr('common.person1')}: {aiAnalysis.personality.person1Traits.join(', ')}
             </Text>
             <Text style={styles.analysisText}>{aiAnalysis.personality.person1Analysis}</Text>
           </View>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', marginBottom: 4 }}>
-              Person 2: {aiAnalysis.personality.person2Traits.join(', ')}
+              {tr('common.person2')}: {aiAnalysis.personality.person2Traits.join(', ')}
             </Text>
             <Text style={styles.analysisText}>{aiAnalysis.personality.person2Analysis}</Text>
           </View>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #8b5cf6' }]}>
-            <Text style={styles.scoreLabel}>Personality compatibility: {aiAnalysis.personality.compatibilityScore} / 100</Text>
+            <Text style={styles.scoreLabel}>{tr('pdf.personalityCompatibility')}: {aiAnalysis.personality.compatibilityScore} / 100</Text>
             <Text style={{ fontSize: 10, color: '#6b7280', marginTop: 5 }}>
               {aiAnalysis.personality.compatibilityAnalysis}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
+        <Text style={styles.footer} fixed render={({ pageNumber }) => pageFooter(pageNumber)} />
       </Page>
 
       {/* Intimacy & face reading page */}
       <Page size="A4" style={styles.page}>
         {/* Intimacy */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Intimacy Assessment</Text>
+          <Text style={styles.sectionTitle}>{tr('pdf.intimacyTitle')}</Text>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #ec4899' }]}>
-            <Text style={styles.scoreLabel}>Intimacy score</Text>
+            <Text style={styles.scoreLabel}>{tr('pdf.intimacyScore')}</Text>
             <Text style={styles.scoreValue}>{aiAnalysis.intimacy.score} / 100</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Body language</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>{tr('pdf.bodyLanguage')}</Text>
             <Text style={styles.analysisText}>{aiAnalysis.intimacy.bodyLanguage}</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Eye contact</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>{tr('pdf.eyeContact')}</Text>
             <Text style={styles.analysisText}>{aiAnalysis.intimacy.eyeContact}</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Overall</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>{tr('pdf.overall')}</Text>
             <Text style={styles.analysisText}>{aiAnalysis.intimacy.overall}</Text>
           </View>
         </View>
 
         {/* Face reading */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Face Reading Match</Text>
+          <Text style={styles.sectionTitle}>{tr('pdf.faceTitle')}</Text>
 
           <View style={[styles.scoreCard, { borderLeft: '4 solid #f59e0b' }]}>
             <Text style={styles.scoreValue}>{aiAnalysis.faceReading.score} / 100</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Facial harmony</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>{tr('pdf.facialHarmony')}</Text>
             <Text style={styles.analysisText}>{aiAnalysis.faceReading.harmony}</Text>
           </View>
 
           <View style={styles.analysisBox}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>Complementarity</Text>
+            <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>{tr('pdf.complementarity')}</Text>
             <Text style={styles.analysisText}>{aiAnalysis.faceReading.complementarity}</Text>
           </View>
         </View>
 
-        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
+        <Text style={styles.footer} fixed render={({ pageNumber }) => pageFooter(pageNumber)} />
       </Page>
 
       {/* BaZi (Four Pillars) page */}
       <Page size="A4" style={styles.page}>
-        <Text style={styles.sectionTitle}>Chinese Astrology (BaZi)</Text>
+        <Text style={styles.sectionTitle}>{tr('pdf.baziTitle')}</Text>
 
         {/* Both charts */}
         <View style={styles.baziContainer}>
           <View style={styles.baziCard}>
-            <Text style={styles.baziTitle}>{person1.name || 'Person 1'} · {person1.shengXiaoEn}</Text>
+            <Text style={styles.baziTitle}>{person1.name || tr('common.person1')} · {getShengXiaoName(person1.shengXiao, locale)}</Text>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Chinese zodiac</Text>
-              <Text style={styles.baziValue}>{person1.shengXiaoEn}</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.chineseZodiac')}</Text>
+              <Text style={styles.baziValue}>{getShengXiaoName(person1.shengXiao, locale)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Year pillar</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.yearPillar')}</Text>
               <Text style={styles.baziValue}>{formatPillar(person1.siZhu.year.gan, person1.siZhu.year.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Month pillar</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.monthPillar')}</Text>
               <Text style={styles.baziValue}>{formatPillar(person1.siZhu.month.gan, person1.siZhu.month.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Day pillar</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.dayPillar')}</Text>
               <Text style={styles.baziValue}>{formatPillar(person1.siZhu.day.gan, person1.siZhu.day.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Core element</Text>
-              <Text style={styles.baziValue}>{person1.dayGanWuXingEn}</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.coreElement')}</Text>
+              <Text style={styles.baziValue}>{getWuXingName(person1.dayGanWuXing, locale)}</Text>
             </View>
           </View>
 
           <View style={[styles.baziCard, { backgroundColor: '#e9d5ff' }]}>
-            <Text style={[styles.baziTitle, { color: '#7c3aed' }]}>{person2.name || 'Person 2'} · {person2.shengXiaoEn}</Text>
+            <Text style={[styles.baziTitle, { color: '#7c3aed' }]}>{person2.name || tr('common.person2')} · {getShengXiaoName(person2.shengXiao, locale)}</Text>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Chinese zodiac</Text>
-              <Text style={styles.baziValue}>{person2.shengXiaoEn}</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.chineseZodiac')}</Text>
+              <Text style={styles.baziValue}>{getShengXiaoName(person2.shengXiao, locale)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Year pillar</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.yearPillar')}</Text>
               <Text style={styles.baziValue}>{formatPillar(person2.siZhu.year.gan, person2.siZhu.year.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Month pillar</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.monthPillar')}</Text>
               <Text style={styles.baziValue}>{formatPillar(person2.siZhu.month.gan, person2.siZhu.month.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Day pillar</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.dayPillar')}</Text>
               <Text style={styles.baziValue}>{formatPillar(person2.siZhu.day.gan, person2.siZhu.day.zhi)}</Text>
             </View>
             <View style={styles.baziRow}>
-              <Text style={styles.baziLabel}>Core element</Text>
-              <Text style={styles.baziValue}>{person2.dayGanWuXingEn}</Text>
+              <Text style={styles.baziLabel}>{tr('pdf.coreElement')}</Text>
+              <Text style={styles.baziValue}>{getWuXingName(person2.dayGanWuXing, locale)}</Text>
             </View>
           </View>
         </View>
@@ -403,46 +423,46 @@ export function PDFReport({ result }: PDFReportProps) {
         {/* Compatibility */}
         <View style={styles.section}>
           <Text style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 8 }}>
-            BaZi compatibility: {compatibility.score} / 100
+            {tr('pdf.baziCompatibility')}: {compatibility.score} / 100
           </Text>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>
-              Zodiac match ({compatibility.shengXiaoScore} / 100)
+              {tr('pdf.zodiacMatch')} ({compatibility.shengXiaoScore} / 100)
             </Text>
-            <Text style={styles.analysisText}>{compatibility.analysis.shengXiao}</Text>
+            <Text style={styles.analysisText}>{baziProse.shengXiao}</Text>
           </View>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>
-              Five elements ({compatibility.wuXingScore} / 100)
+              {tr('pdf.fiveElements')} ({compatibility.wuXingScore} / 100)
             </Text>
-            <Text style={styles.analysisText}>{compatibility.analysis.wuXing}</Text>
+            <Text style={styles.analysisText}>{baziProse.wuXing}</Text>
           </View>
 
           <View style={styles.analysisBox}>
             <Text style={{ fontSize: 10, fontWeight: 'bold', marginBottom: 3 }}>
-              Pillar harmony ({compatibility.ganZhiScore} / 100)
+              {tr('pdf.pillarHarmony')} ({compatibility.ganZhiScore} / 100)
             </Text>
-            <Text style={styles.analysisText}>{compatibility.analysis.ganZhi}</Text>
+            <Text style={styles.analysisText}>{baziProse.ganZhi}</Text>
           </View>
         </View>
 
-        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
+        <Text style={styles.footer} fixed render={({ pageNumber }) => pageFooter(pageNumber)} />
       </Page>
 
       {/* Summary & recommendations page */}
       <Page size="A4" style={styles.page}>
-        <Text style={styles.sectionTitle}>Overall Assessment & Advice</Text>
+        <Text style={styles.sectionTitle}>{tr('pdf.summaryTitle')}</Text>
 
         <View style={styles.analysisBox}>
-          <Text style={{ fontSize: 12, fontWeight: 'bold', marginBottom: 5 }}>Overall reading</Text>
-          <Text style={styles.analysisText}>{compatibility.analysis.overall}</Text>
+          <Text style={{ fontSize: 12, fontWeight: 'bold', marginBottom: 5 }}>{tr('pdf.overallReading')}</Text>
+          <Text style={styles.analysisText}>{baziProse.overall}</Text>
         </View>
 
         <View style={styles.recommendationBox}>
           <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1e40af', marginBottom: 10 }}>
-            Relationship insights
+            {tr('pdf.insights')}
           </Text>
           {recommendations.map((rec, index) => (
             <Text key={index} style={styles.recommendationItem}>
@@ -453,9 +473,7 @@ export function PDFReport({ result }: PDFReportProps) {
 
         <View style={{ marginTop: 30, padding: 15, backgroundColor: '#fef3c7', borderRadius: 8 }}>
           <Text style={{ fontSize: 10, color: '#92400e', textAlign: 'center', lineHeight: 1.5 }}>
-            Disclaimer: This report is generated by AI together with traditional beliefs and is provided{'\n'}
-            for entertainment purposes only. It is not professional advice. A real relationship takes{'\n'}
-            genuine care and mutual understanding from both partners.
+            {tr('pdf.disclaimer')}
           </Text>
         </View>
 
@@ -464,11 +482,11 @@ export function PDFReport({ result }: PDFReportProps) {
             PhotoMatchDestiny
           </Text>
           <Text style={{ fontSize: 10, color: '#9ca3af', marginTop: 5 }}>
-            photomatchdestiny.com
+            {tr('pdf.website')}
           </Text>
         </View>
 
-        <Text style={styles.footer} fixed render={({ pageNumber }) => `Page ${pageNumber} · PhotoMatchDestiny`} />
+        <Text style={styles.footer} fixed render={({ pageNumber }) => pageFooter(pageNumber)} />
       </Page>
     </Document>
   );

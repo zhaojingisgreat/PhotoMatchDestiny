@@ -12,31 +12,26 @@ import {
 } from '@/components/ui/dialog';
 import { Share2, Copy, Check, ImageDown } from 'lucide-react';
 import { Analytics } from './analytics';
+import { useI18n } from '@/lib/i18n/context';
+import {
+  getShareHook,
+  buildTwitterIntent,
+  DEFAULT_APP_URL,
+} from '@/lib/share-intent';
 
 interface ShareButtonProps {
   score: number;
-  rating: string;
   sessionId: string;
 }
 
-export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
+export function ShareButton({ score, sessionId }: ShareButtonProps) {
+  const { t, messages } = useI18n();
   const [copied, setCopied] = useState(false);
   const [downloadingCard, setDownloadingCard] = useState(false);
 
-  const shareUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://photomatchdestiny.com'}/result/${sessionId}`;
+  const shareUrl = `${process.env.NEXT_PUBLIC_APP_URL || DEFAULT_APP_URL}/result/${sessionId}`;
 
-  // 按分数分档的情绪钩子：高分炫耀、中分认同、低分自嘲 —— 都更易引发转发
-  const getHook = (s: number) => {
-    if (s >= 90) return `We scored ${s}/100 💍 Apparently the stars, our BaZi, AND the AI all agree we're endgame.`;
-    if (s >= 80) return `Our compatibility score: ${s}/100 ✨ AI + BaZi + Astrology all say we're a strong match. Think you can beat us?`;
-    if (s >= 70) return `We got ${s}/100 💕 Not bad for AI + BaZi + Astrology combined. What's your score?`;
-    if (s >= 60) return `${s}/100 😅 The AI, our BaZi, and the stars say we've got work to do. Bet you can't do worse 👀`;
-    return `We only scored ${s}/100 💀 AI + BaZi + Astrology collectively roasted us. Dare to test yours?`;
-  };
-
-  const shareText = getHook(score);
-  // X 专属标签（twitter intent 的 hashtags 参数，逗号分隔、不带 #）
-  const twitterHashtags = 'CoupleGoals,Compatibility,BaZi,Astrology,PhotoMatchDestiny';
+  const shareText = getShareHook(messages.share.hooks, score);
 
   const handleDownloadCard = async () => {
     setDownloadingCard(true);
@@ -80,7 +75,7 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
 
     switch (platform) {
       case 'twitter':
-        shareLink = `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}&hashtags=${encodeURIComponent(twitterHashtags)}`;
+        shareLink = buildTwitterIntent(shareText, shareUrl);
         break;
 
       case 'facebook':
@@ -106,7 +101,7 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'PhotoMatchDestiny - Couple Compatibility Analysis',
+          title: t('share.nativeTitle'),
           text: shareText,
           url: shareUrl,
         });
@@ -122,15 +117,15 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
       <DialogTrigger>
         <Button variant="outline" className="gap-2">
           <Share2 className="h-4 w-4" />
-          Share
+          {t('share.buttonLabel')}
         </Button>
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Share your match</DialogTitle>
+          <DialogTitle>{t('share.dialogTitle')}</DialogTitle>
           <DialogDescription>
-            Share your couple compatibility results with friends
+            {t('share.dialogDesc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -142,7 +137,7 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
             onClick={() => handleShare('twitter')}
           >
             <span className="text-base font-bold">𝕏</span>
-            Post to X
+            {t('share.postToX')}
           </Button>
 
           {/* Download share card */}
@@ -155,18 +150,18 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
             {downloadingCard ? (
               <>
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Generating card...
+                {t('share.generatingCard')}
               </>
             ) : (
               <>
                 <ImageDown className="h-4 w-4" />
-                Save share card (for X / IG)
+                {t('share.saveCard')}
               </>
             )}
           </Button>
 
           <p className="text-center text-xs text-gray-400">
-            Tip: attach the saved card to your X post for a bigger, eye-catching preview
+            {t('share.cardTip')}
           </p>
 
           {/* Copy link */}
@@ -186,12 +181,12 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
               {copied ? (
                 <>
                   <Check className="h-4 w-4" />
-                  Copied
+                  {t('share.copied')}
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" />
-                  Copy
+                  {t('share.copy')}
                 </>
               )}
             </Button>
@@ -208,7 +203,7 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
               <div className="flex h-6 w-6 items-center justify-center rounded bg-blue-600 text-white">
                 f
               </div>
-              Facebook
+              {t('share.facebook')}
             </Button>
 
             {/* WhatsApp */}
@@ -220,7 +215,7 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
               <div className="flex h-6 w-6 items-center justify-center rounded bg-green-500 text-white">
                 W
               </div>
-              WhatsApp
+              {t('share.whatsapp')}
             </Button>
 
             {/* LinkedIn */}
@@ -232,7 +227,7 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
               <div className="flex h-6 w-6 items-center justify-center rounded bg-blue-700 text-white">
                 in
               </div>
-              LinkedIn
+              {t('share.linkedin')}
             </Button>
           </div>
 
@@ -244,7 +239,7 @@ export function ShareButton({ score, rating, sessionId }: ShareButtonProps) {
               onClick={handleNativeShare}
             >
               <Share2 className="h-4 w-4" />
-              More options
+              {t('share.moreOptions')}
             </Button>
           )}
         </div>

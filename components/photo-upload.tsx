@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
+import { useI18n } from '@/lib/i18n/context';
 
 interface PhotoUploadProps {
   onPhotoChange: (file: File | null) => void;
@@ -11,6 +12,7 @@ interface PhotoUploadProps {
 }
 
 export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
+  const { t } = useI18n();
   const [preview, setPreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
@@ -18,13 +20,13 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
   const handleFile = useCallback(async (file: File) => {
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      alert('Please upload an image file');
+      alert(t('photoUpload.alertInvalidType'));
       return;
     }
 
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      alert('Image file cannot exceed 10MB');
+      alert(t('photoUpload.alertTooLarge'));
       return;
     }
 
@@ -44,7 +46,7 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
       console.error('Image compression failed, falling back to original:', err);
       // If compression fails and the original is too large for the server, warn the user.
       if (file.size > 4 * 1024 * 1024) {
-        alert('This image is too large to process. Please choose a smaller one (under 4MB).');
+        alert(t('photoUpload.alertCompressFailed'));
         setIsCompressing(false);
         return;
       }
@@ -61,7 +63,7 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
 
     // Notify parent component
     onPhotoChange(uploadFile);
-  }, [onPhotoChange]);
+  }, [onPhotoChange, t]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -98,10 +100,10 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
     <div className="space-y-4">
       <div>
         <label className="block text-lg font-medium text-foreground mb-2">
-          Upload Couple Photo <span className="text-primary">*</span>
+          {t('photoUpload.title')} <span className="text-primary">*</span>
         </label>
         <p className="text-sm text-muted-foreground">
-          Please upload a clear couple photo for more accurate analysis
+          {t('photoUpload.subtitle')}
         </p>
       </div>
 
@@ -149,13 +151,13 @@ export function PhotoUpload({ onPhotoChange, error }: PhotoUploadProps) {
 
             <div>
               <p className="text-xl font-medium text-foreground mb-2">
-                {isCompressing ? 'Optimizing photo…' : isDragging ? 'Drop photo here' : 'Drag photo here'}
+                {isCompressing ? t('photoUpload.optimizing') : isDragging ? t('photoUpload.dropHere') : t('photoUpload.dragHere')}
               </p>
               <p className="text-base text-muted-foreground">
-                or click to select file
+                {t('photoUpload.orClick')}
               </p>
               <p className="mt-3 text-sm text-muted-foreground">
-                Supports JPG, PNG formats, max 10MB
+                {t('photoUpload.formats')}
               </p>
             </div>
 

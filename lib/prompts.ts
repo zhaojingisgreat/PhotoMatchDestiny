@@ -2,6 +2,27 @@
  * AI Photo Analysis Prompt Template
  */
 
+import type { Locale } from '@/lib/i18n/config';
+
+// Language names the model should write its string values in, per locale.
+const LANGUAGE_NAMES: Record<Locale, string> = {
+  zh: 'Simplified Chinese (简体中文)',
+  en: 'English',
+  ja: 'Japanese (日本語)',
+  ko: 'Korean (한국어)',
+  es: 'Spanish (Español)',
+  fr: 'French (Français)',
+};
+
+/**
+ * Instruction appended to the analysis prompt so the model writes every JSON
+ * string *value* in the requested language while keeping every JSON *key* in
+ * English (keys are parsed programmatically and must stay stable).
+ */
+export function languageInstruction(locale: Locale): string {
+  return `\n\n## Output Language\nWrite every JSON string value in ${LANGUAGE_NAMES[locale]}. Keep every JSON key exactly as shown in English (do not translate keys). Personality keywords and all descriptions must be written in ${LANGUAGE_NAMES[locale]}.`;
+}
+
 export const PHOTO_ANALYSIS_PROMPT = `You are a professional couple relationship analyst and physiognomy expert. Please carefully analyze this couple photo and provide scores and detailed interpretations across the following dimensions.
 
 Conduct the analysis in a professional, warm, and positive tone. Avoid overly negative descriptions.

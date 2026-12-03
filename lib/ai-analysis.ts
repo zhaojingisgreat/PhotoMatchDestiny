@@ -4,17 +4,20 @@
  */
 
 import { AIAnalysisResult } from '@/types/analysis';
-import { PHOTO_ANALYSIS_PROMPT } from './prompts';
+import { PHOTO_ANALYSIS_PROMPT, languageInstruction } from './prompts';
+import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config';
 
 /**
  * Analyze a couple's photo
  * @param imageBuffer Image buffer data
  * @param mimeType Image MIME type
+ * @param locale Target language for the generated prose
  * @returns AI analysis result
  */
 export async function analyzePhoto(
   imageBuffer: Buffer,
-  mimeType: string = 'image/jpeg'
+  mimeType: string = 'image/jpeg',
+  locale: Locale = DEFAULT_LOCALE
 ): Promise<AIAnalysisResult> {
   try {
     // Convert the image to a base64 data URL (OpenAI vision format)
@@ -42,7 +45,7 @@ export async function analyzePhoto(
             },
             {
               type: 'text',
-              text: PHOTO_ANALYSIS_PROMPT,
+              text: PHOTO_ANALYSIS_PROMPT + languageInstruction(locale),
             },
           ],
         },

@@ -9,7 +9,8 @@ import { analyzeBazi } from '@/lib/bazi-calculation';
 import { analyzeZodiac } from '@/lib/zodiac-calculation';
 import { calculateOverallCompatibility } from '@/lib/compatibility';
 import { checkRateLimit, getClientIP, createRateLimitResponse } from '@/lib/rate-limit';
-import { saveResult } from '@/lib/kv-store';
+import { saveResult, incrementAnalysisCount } from '@/lib/kv-store';
+import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n/config';
 
 // 配置 API 路由
 export const runtime = 'nodejs';
@@ -37,6 +38,10 @@ export async function POST(request: NextRequest) {
     const person2Name = formData.get('person2Name') as string | null;
     const person2BirthDate = formData.get('person2BirthDate') as string;
     const person2BirthTime = formData.get('person2BirthTime') as string | null;
+
+    // 生成时选定的语言：AI 正文按此语言生成并冻结
+    const localeRaw = formData.get('locale');
+    const locale = isLocale(localeRaw) ? localeRaw : DEFAULT_LOCALE;
 
     // 验证必填字段
     if (!photo || !person1BirthDate || !person2BirthDate) {
@@ -72,7 +77,7 @@ export async function POST(request: NextRequest) {
     // 并行执行 AI 分析和八字计算
     const [aiAnalysis, baziAnalysis] = await Promise.all([
       // AI 照片分析
-      analyzePhoto(photoBuffer, photoMimeType),
+      analyzePhoto(photoBuffer, photoMimeType, locale),
 
       // 八字计算
       analyzeBazi(
@@ -96,7 +101,9 @@ export async function POST(request: NextRequest) {
       aiAnalysis,
       baziAnalysis,
       zodiacAnalysis,
-      sessionId
+      sessionId,
+      undefined, // 不把照片数据存入结果，避免 KV 体积过大
+      locale
     );
 
     // 保存结果到 KV，供分享链接按 sessionId 读取
@@ -105,6 +112,13 @@ export async function POST(request: NextRequest) {
     } catch (saveError) {
       // 保存失败不阻断主流程，用户仍可查看当前结果，仅分享链接可能失效
       console.error('保存结果到 KV 失败:', saveError);
+    }
+
+    // 社会证明计数 +1（内部已捕获异常，失败仅记日志，不阻断分析）
+    try {
+      await incrementAnalysisCount();
+    } catch (countError) {
+      console.error('分析计数失败:', countError);
     }
 
     // 返回完整分析结果

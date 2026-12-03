@@ -4,6 +4,10 @@
 
 import { BaziAnalysisResult } from './bazi';
 import { ZodiacAnalysisResult } from './zodiac';
+import type { Locale } from '@/lib/i18n/config';
+
+// Compatibility rating as a stable key; display string resolved per locale at view time
+export type RatingKey = 'perfect' | 'high' | 'well' | 'ok' | 'low';
 
 // AI 照片分析结果
 export interface AIAnalysisResult {
@@ -71,10 +75,10 @@ export interface OverallResult {
 
   // 综合匹配度
   overallScore: number; // 0-100，综合所有维度
-  rating: 'Perfect Match' | 'Highly Compatible' | 'Well Matched' | 'Compatible' | 'Needs Work'; // 评级
+  rating: RatingKey; // 评级 key（显示名按 locale 实时解析）
 
-  // 综合建议
-  recommendations: string[];
+  // 生成时选定的语言（AI 正文冻结语言；也作为分享链接默认展示语言）
+  locale?: Locale;
 }
 
 // 表单输入数据

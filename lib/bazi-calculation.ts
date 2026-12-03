@@ -87,10 +87,8 @@ export function calculateBazi(birthDate: Date, name?: string): BaziInfo {
     birthDate,
     siZhu,
     shengXiao,
-    shengXiaoEn: SHENGXIAO_EN[shengXiao],
     wuXing,
     dayGanWuXing,
-    dayGanWuXingEn: WUXING_EN[dayGanWuXing],
   };
 }
 
@@ -114,7 +112,7 @@ function calculateWuXingStats(siZhu: SiZhu): WuXingStats {
 /**
  * 计算生肖相合度
  */
-function calculateShengXiaoScore(sx1: ShengXiao, sx2: ShengXiao): number {
+export function calculateShengXiaoScore(sx1: ShengXiao, sx2: ShengXiao): number {
   const compat1 = SHENGXIAO_COMPATIBILITY[sx1];
 
   if (sx1 === sx2) {
@@ -132,43 +130,49 @@ function calculateShengXiaoScore(sx1: ShengXiao, sx2: ShengXiao): number {
   }
 }
 
-// Chinese zodiac English names
-const SHENGXIAO_EN: Record<ShengXiao, string> = {
-  '鼠': 'Rat', '牛': 'Ox', '虎': 'Tiger', '兔': 'Rabbit',
-  '龙': 'Dragon', '蛇': 'Snake', '马': 'Horse', '羊': 'Goat',
-  '猴': 'Monkey', '鸡': 'Rooster', '狗': 'Dog', '猪': 'Pig',
-};
-
-// Five elements English names
-const WUXING_EN: Record<WuXing, string> = {
-  '金': 'Metal', '木': 'Wood', '水': 'Water', '火': 'Fire', '土': 'Earth',
-};
+/**
+ * 生肖关系（最佳 / 相冲 / 一般）—— 供 prose builder 本地化选句
+ */
+export type ShengXiaoRelation = 'best' | 'worst' | 'neutral';
+export function getShengXiaoRelation(sx1: ShengXiao, sx2: ShengXiao): ShengXiaoRelation {
+  const compat1 = SHENGXIAO_COMPATIBILITY[sx1];
+  if (compat1.best.includes(sx2)) return 'best';
+  if (compat1.worst.includes(sx2)) return 'worst';
+  return 'neutral';
+}
 
 /**
- * Generate Chinese zodiac analysis text (English)
+ * 五行相生相克关系表（导出给 prose builder 复用）
  */
-function generateShengXiaoAnalysis(sx1: ShengXiao, sx2: ShengXiao): string {
-  const compat1 = SHENGXIAO_COMPATIBILITY[sx1];
-  const score = calculateShengXiaoScore(sx1, sx2);
-  const e1 = SHENGXIAO_EN[sx1];
-  const e2 = SHENGXIAO_EN[sx2];
+export const WUXING_SHENG: Record<WuXing, WuXing> = { 金: '水', 水: '木', 木: '火', 火: '土', 土: '金' };
+export const WUXING_KE: Record<WuXing, WuXing> = { 金: '木', 木: '土', 土: '水', 水: '火', 火: '金' };
 
-  if (score >= 85) {
-    return `${e1} and ${e2} are considered an excellent pairing in Chinese astrology — a natural match. ${compat1.best.includes(sx2) ? `${e1} and ${e2} are harmoniously aligned, ` : ''}bringing out the best in each other and building a bright future together.`;
-  } else if (score >= 60) {
-    return `${e1} and ${e2} are a decent pairing in Chinese zodiac compatibility. While not the most naturally aligned combination, genuine effort and communication can build a happy, lasting relationship.`;
-  } else {
-    return `${e1} and ${e2} have some traditional tension in Chinese astrology. ${compat1.worst.includes(sx2) ? 'This pairing may require more patience and adaptation. ' : ''}That said, real love transcends ancient charts — mutual respect and understanding can overcome any friction.`;
-  }
+/**
+ * 日干五行关系：一方生另一方 / 相克 / 同类 / 中性
+ */
+export type WuXingRelation = 'sheng1to2' | 'sheng2to1' | 'ke1to2' | 'ke2to1' | 'same' | 'neutral';
+export function getWuXingRelation(dayGan1: WuXing, dayGan2: WuXing): WuXingRelation {
+  if (WUXING_SHENG[dayGan1] === dayGan2) return 'sheng1to2';
+  if (WUXING_SHENG[dayGan2] === dayGan1) return 'sheng2to1';
+  if (WUXING_KE[dayGan1] === dayGan2) return 'ke1to2';
+  if (WUXING_KE[dayGan2] === dayGan1) return 'ke2to1';
+  if (dayGan1 === dayGan2) return 'same';
+  return 'neutral';
+}
+
+/**
+ * 某人五行统计中的主导（最多）五行
+ */
+export function getDominantWuXing(stats: WuXingStats): WuXing {
+  return Object.entries(stats).sort((a, b) => b[1] - a[1])[0][0] as WuXing;
 }
 
 /**
  * 计算五行相生相克度
  */
 function calculateWuXingScore(wuxing1: WuXingStats, wuxing2: WuXingStats, dayGan1: WuXing, dayGan2: WuXing): number {
-  // 五行相生相克关系
-  const sheng: Record<WuXing, WuXing> = { 金: '水', 水: '木', 木: '火', 火: '土', 土: '金' };
-  const ke: Record<WuXing, WuXing> = { 金: '木', 木: '土', 土: '水', 水: '火', 火: '金' };
+  const sheng = WUXING_SHENG;
+  const ke = WUXING_KE;
 
   let score = 50; // 基础分
 
@@ -202,42 +206,9 @@ function calculateWuXingScore(wuxing1: WuXingStats, wuxing2: WuXingStats, dayGan
 }
 
 /**
- * Generate five elements analysis text (English)
- */
-function generateWuXingAnalysis(wuxing1: WuXingStats, wuxing2: WuXingStats, dayGan1: WuXing, dayGan2: WuXing): string {
-  const sheng: Record<WuXing, WuXing> = { 金: '水', 水: '木', 木: '火', 火: '土', 土: '金' };
-  const ke: Record<WuXing, WuXing> = { 金: '木', 木: '土', 土: '水', 水: '火', 火: '金' };
-  const d1 = WUXING_EN[dayGan1];
-  const d2 = WUXING_EN[dayGan2];
-
-  let analysis = `The two day-master elements are ${d1} and ${d2}. `;
-
-  if (sheng[dayGan1] === dayGan2) {
-    analysis += `${d1} nourishes ${d2} — one partner naturally supports and energizes the other, a harmonious and nurturing dynamic.`;
-  } else if (sheng[dayGan2] === dayGan1) {
-    analysis += `${d2} nourishes ${d1} — one partner naturally supports and energizes the other, a harmonious and nurturing dynamic.`;
-  } else if (ke[dayGan1] === dayGan2) {
-    analysis += `${d1} controls ${d2}, which can create some friction that calls for mutual understanding and patience.`;
-  } else if (ke[dayGan2] === dayGan1) {
-    analysis += `${d2} controls ${d1}, which can create some friction that calls for mutual understanding and patience.`;
-  } else if (dayGan1 === dayGan2) {
-    analysis += `Both share the ${d1} element — like-minded and prone to easy resonance.`;
-  } else {
-    analysis += `The elemental relationship is calm and well-suited for growing together.`;
-  }
-
-  // Analyze dominant elements
-  const dominant1 = Object.entries(wuxing1).sort((a, b) => b[1] - a[1])[0][0] as WuXing;
-  const dominant2 = Object.entries(wuxing2).sort((a, b) => b[1] - a[1])[0][0] as WuXing;
-  analysis += ` One is strong in ${WUXING_EN[dominant1]}, the other in ${WUXING_EN[dominant2]} — each with distinct strengths.`;
-
-  return analysis;
-}
-
-/**
  * 计算天干地支合化度
  */
-function calculateGanZhiScore(siZhu1: SiZhu, siZhu2: SiZhu): number {
+export function calculateGanZhiScore(siZhu1: SiZhu, siZhu2: SiZhu): number {
   // 天干合化：甲己合土、乙庚合金、丙辛合水、丁壬合木、戊癸合火
   const ganHe: Record<string, TianGan[]> = {
     '甲': ['己'], '己': ['甲'],
@@ -279,25 +250,9 @@ function calculateGanZhiScore(siZhu1: SiZhu, siZhu2: SiZhu): number {
 }
 
 /**
- * Generate heavenly stems & earthly branches analysis text (English)
- */
-function generateGanZhiAnalysis(siZhu1: SiZhu, siZhu2: SiZhu): string {
-  const score = calculateGanZhiScore(siZhu1, siZhu2);
-
-  if (score >= 80) {
-    return 'Your birth charts align in several places, with the heavenly stems and earthly branches working in close harmony — a rare and auspicious match. The reading points to a deep bond and the ability to support each other through a lifetime together.';
-  } else if (score >= 60) {
-    return 'Your birth charts share some points of alignment and the overall configuration is sound. Not a flawless combination, but with care and effort you can build a happy, lasting union.';
-  } else {
-    return 'The alignment between your charts is moderate. Focus on communication and understanding in daily life, and let sincerity make up for any astrological gaps. The power of love can transcend it all.';
-  }
-}
-
-/**
- * 计算双方八字匹配度
+ * 计算双方八字匹配度（仅结构化分数；正文由 prose builder 按 locale 实时生成）
  */
 export function calculateCompatibility(bazi1: BaziInfo, bazi2: BaziInfo): BaziCompatibility {
-  // 计算各项分数
   const shengXiaoScore = calculateShengXiaoScore(bazi1.shengXiao, bazi2.shengXiao);
   const wuXingScore = calculateWuXingScore(bazi1.wuXing, bazi2.wuXing, bazi1.dayGanWuXing, bazi2.dayGanWuXing);
   const ganZhiScore = calculateGanZhiScore(bazi1.siZhu, bazi2.siZhu);
@@ -305,50 +260,11 @@ export function calculateCompatibility(bazi1: BaziInfo, bazi2: BaziInfo): BaziCo
   // 综合得分（加权平均）
   const score = Math.round(shengXiaoScore * 0.3 + wuXingScore * 0.4 + ganZhiScore * 0.3);
 
-  // 生成分析文字
-  const shengXiaoAnalysis = generateShengXiaoAnalysis(bazi1.shengXiao, bazi2.shengXiao);
-  const wuXingAnalysis = generateWuXingAnalysis(bazi1.wuXing, bazi2.wuXing, bazi1.dayGanWuXing, bazi2.dayGanWuXing);
-  const ganZhiAnalysis = generateGanZhiAnalysis(bazi1.siZhu, bazi2.siZhu);
-
-  let overallAnalysis = '';
-  if (score >= 85) {
-    overallAnalysis = 'Congratulations! From a Chinese astrology perspective, you are a natural match with exceptional affinity. Your zodiac signs, five elements, and heavenly stems & earthly branches all show a high degree of harmony and complementarity. Cherish this rare connection and build a beautiful future together!';
-  } else if (score >= 70) {
-    overallAnalysis = 'From a Chinese astrology perspective, your pairing is a strong one. Not flawless, but deeply harmonious overall, with a solid foundation for lasting growth. With care and effort, you can build a life together.';
-  } else if (score >= 55) {
-    overallAnalysis = 'From a Chinese astrology perspective, your pairing is above average. There are strengths as well as areas that need adjustment, but overall this is a relationship that can grow and last. Communicate openly and lean into each other\'s strengths.';
-  } else {
-    overallAnalysis = 'From a Chinese astrology perspective, your pairing comes with some challenges. But remember — astrology is only a reference. True love transcends it all. With sincerity and mutual acceptance, you can overcome any obstacle and find happiness together.';
-  }
-
-  // Generate suggestions
-  const suggestions: string[] = [];
-  if (shengXiaoScore < 60) {
-    suggestions.push('There is some zodiac tension — consider harmonizing your shared space with complementary colors and meaningful objects.');
-  }
-  if (wuXingScore < 60) {
-    suggestions.push('The five elements could be better balanced — clothing colors and accessories can help harmonize and strengthen your combined energy.');
-  }
-  if (ganZhiScore < 60) {
-    suggestions.push('Chart alignment is moderate — choosing meaningful dates for important milestones can help strengthen the relationship.');
-  }
-  if (suggestions.length === 0) {
-    suggestions.push('Your charts align beautifully — keep treating each other with sincerity and happiness will follow.');
-    suggestions.push('Lean into the moments when you both feel energized and aligned; they are your strongest foundation.');
-  }
-
   return {
     score,
     shengXiaoScore,
     wuXingScore,
     ganZhiScore,
-    analysis: {
-      shengXiao: shengXiaoAnalysis,
-      wuXing: wuXingAnalysis,
-      ganZhi: ganZhiAnalysis,
-      overall: overallAnalysis,
-    },
-    suggestions,
   };
 }
 

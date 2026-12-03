@@ -23,8 +23,7 @@ export async function POST(request: NextRequest) {
       !result.baziAnalysis?.person1 ||
       !result.baziAnalysis?.person2 ||
       !result.baziAnalysis?.compatibility ||
-      !result.zodiacAnalysis ||
-      !Array.isArray(result.recommendations)
+      !result.zodiacAnalysis
     ) {
       console.error('生成 PDF 失败: 结果数据不完整', {
         hasAi: Boolean(result?.aiAnalysis),

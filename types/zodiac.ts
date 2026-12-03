@@ -26,23 +26,13 @@ export interface ZodiacInfo {
   symbol: string; // Unicode symbol, e.g. ♈
   element: ZodiacElement;
   modality: ZodiacModality;
-  dateRange: string; // e.g. "Mar 21 – Apr 19"
-  traits: string[]; // key personality traits
 }
 
-// Zodiac compatibility result
+// Zodiac compatibility result (structured only; prose rebuilt at view time per locale)
 export interface ZodiacCompatibility {
   score: number; // 0-100
   elementScore: number; // elemental harmony
   modalityScore: number; // modality dynamic
-  analysis: {
-    element: string; // elemental compatibility text
-    modality: string; // modality dynamic text
-    emotional: string; // emotional connection text
-    overall: string; // overall summary
-  };
-  strengths: string[]; // relationship strengths
-  challenges: string[]; // things to watch
 }
 
 // Full zodiac analysis (both people)
