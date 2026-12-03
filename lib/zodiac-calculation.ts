@@ -87,15 +87,13 @@ export function calculateZodiac(birthDate: Date, name?: string): ZodiacInfo {
     symbol: meta.symbol,
     element: meta.element,
     modality: meta.modality,
-    dateRange: meta.dateRange,
-    traits: meta.traits,
   };
 }
 
 /**
  * Elemental compatibility score
  */
-function calculateElementScore(e1: ZodiacElement, e2: ZodiacElement): number {
+export function calculateElementScore(e1: ZodiacElement, e2: ZodiacElement): number {
   // Same element: deep understanding
   if (e1 === e2) return 85;
   // Complementary pairs (classic astrology): Fire+Air, Earth+Water
@@ -120,7 +118,7 @@ function calculateElementScore(e1: ZodiacElement, e2: ZodiacElement): number {
 /**
  * Modality compatibility score
  */
-function calculateModalityScore(m1: ZodiacModality, m2: ZodiacModality): number {
+export function calculateModalityScore(m1: ZodiacModality, m2: ZodiacModality): number {
   if (m1 === m2) {
     // Same modality can mean shared drive but also friction
     return m1 === 'Fixed' ? 68 : 75;
@@ -129,41 +127,31 @@ function calculateModalityScore(m1: ZodiacModality, m2: ZodiacModality): number 
   return 82;
 }
 
-function generateElementAnalysis(e1: ZodiacElement, e2: ZodiacElement, s1: ZodiacSign, s2: ZodiacSign): string {
-  if (e1 === e2) {
-    return `Both ${s1} and ${s2} are ${e1} signs, so you instinctively understand each other's rhythm and emotional language. This shared element creates an easy, natural sense of familiarity.`;
-  }
-  const score = calculateElementScore(e1, e2);
-  if (score >= 88) {
-    return `${s1}'s ${e1} energy and ${s2}'s ${e2} energy are a classic complementary pairing — one fuels the other. ${e1 === 'Fire' || e2 === 'Fire' ? 'Fire brings passion while Air brings ideas and lightness.' : 'Earth brings stability while Water brings depth and emotion.'} Together you balance beautifully.`;
-  }
-  if (score >= 70) {
-    return `${s1} (${e1}) and ${s2} (${e2}) blend two different energies. With a little awareness, your contrasts become a source of growth rather than friction.`;
-  }
-  return `${s1}'s ${e1} nature and ${s2}'s ${e2} nature pull in different directions, which can spark intensity. When you honor each other's pace, that very difference becomes magnetic.`;
-}
-
-function generateModalityAnalysis(m1: ZodiacModality, m2: ZodiacModality, s1: ZodiacSign, s2: ZodiacSign): string {
-  if (m1 === m2) {
-    return `Both of you share a ${m1} approach to life. ${m1 === 'Cardinal' ? 'You are both initiators, full of drive — just take turns leading.' : m1 === 'Fixed' ? 'You are both determined and loyal, though you may need to practice flexibility with each other.' : 'You are both adaptable and go-with-the-flow, keeping the relationship fresh and easygoing.'}`;
-  }
-  return `${s1} is ${m1} while ${s2} is ${m2}. This difference is actually a strength — one of you brings momentum and direction, the other brings balance and adaptability, so you naturally cover each other's blind spots.`;
-}
-
-function generateEmotionalAnalysis(e1: ZodiacElement, e2: ZodiacElement): string {
-  const waterInvolved = e1 === 'Water' || e2 === 'Water';
-  const fireInvolved = e1 === 'Fire' || e2 === 'Fire';
-  if (waterInvolved && fireInvolved) {
-    return 'Your emotional styles differ — one leads with feeling and intuition, the other with warmth and spontaneity. Communicating openly about needs turns this contrast into deep passion.';
-  }
-  if (e1 === e2 && e1 === 'Water') {
-    return 'You both feel deeply and intuitively, creating a profound emotional bond. Just be mindful to give each other space when emotions run high.';
-  }
-  return 'Your emotional wiring is well-aligned, making it easy to feel seen and supported by one another. This creates a comfortable, secure connection.';
+/**
+ * Elemental relation key for localized prose selection
+ */
+export type ZodiacElementRelation = 'same' | 'complementary' | 'challenging' | 'neutral';
+export function getZodiacElementRelation(e1: ZodiacElement, e2: ZodiacElement): ZodiacElementRelation {
+  if (e1 === e2) return 'same';
+  const complementary: Record<ZodiacElement, ZodiacElement> = {
+    Fire: 'Air',
+    Air: 'Fire',
+    Earth: 'Water',
+    Water: 'Earth',
+  };
+  if (complementary[e1] === e2) return 'complementary';
+  const challenging: Record<ZodiacElement, ZodiacElement> = {
+    Fire: 'Water',
+    Water: 'Fire',
+    Air: 'Earth',
+    Earth: 'Air',
+  };
+  if (challenging[e1] === e2) return 'challenging';
+  return 'neutral';
 }
 
 /**
- * Calculate zodiac compatibility between two people
+ * Calculate zodiac compatibility between two people (structured scores only)
  */
 export function calculateZodiacCompatibility(z1: ZodiacInfo, z2: ZodiacInfo): ZodiacCompatibility {
   const elementScore = calculateElementScore(z1.element, z2.element);
@@ -171,58 +159,10 @@ export function calculateZodiacCompatibility(z1: ZodiacInfo, z2: ZodiacInfo): Zo
 
   const score = Math.round(elementScore * 0.6 + modalityScore * 0.4);
 
-  const elementAnalysis = generateElementAnalysis(z1.element, z2.element, z1.sign, z2.sign);
-  const modalityAnalysis = generateModalityAnalysis(z1.modality, z2.modality, z1.sign, z2.sign);
-  const emotionalAnalysis = generateEmotionalAnalysis(z1.element, z2.element);
-
-  let overall = '';
-  if (score >= 85) {
-    overall = `${z1.sign} and ${z2.sign} make a radiant astrological pair. The stars align in your favor — you share natural chemistry, emotional understanding, and a complementary energy that helps you grow together. This is a connection worth cherishing.`;
-  } else if (score >= 72) {
-    overall = `${z1.sign} and ${z2.sign} are a strong astrological match. You balance each other well, and with open communication your differences become your greatest strengths. A promising foundation for lasting love.`;
-  } else {
-    overall = `${z1.sign} and ${z2.sign} are an intriguing astrological pairing. Your contrasts create spark and intensity. With patience and mutual respect, this is a relationship that can deepen into something powerful and transformative.`;
-  }
-
-  // Strengths & challenges
-  const strengths: string[] = [];
-  const challenges: string[] = [];
-
-  if (elementScore >= 85) {
-    strengths.push('Natural elemental chemistry and intuitive understanding');
-  } else if (elementScore < 65) {
-    challenges.push('Different elemental energies may require conscious balancing');
-  }
-
-  if (modalityScore >= 80) {
-    strengths.push('Complementary approaches that cover each other\'s blind spots');
-  } else if (modalityScore < 70) {
-    challenges.push('Shared stubborn streak — practice flexibility with each other');
-  }
-
-  if (z1.element === z2.element) {
-    strengths.push('Shared emotional language and effortless familiarity');
-  }
-
-  if (strengths.length === 0) {
-    strengths.push('A dynamic that keeps the relationship exciting and alive');
-  }
-  if (challenges.length === 0) {
-    challenges.push('Keep nurturing open communication to maintain your harmony');
-  }
-
   return {
     score,
     elementScore,
     modalityScore,
-    analysis: {
-      element: elementAnalysis,
-      modality: modalityAnalysis,
-      emotional: emotionalAnalysis,
-      overall,
-    },
-    strengths,
-    challenges,
   };
 }
 

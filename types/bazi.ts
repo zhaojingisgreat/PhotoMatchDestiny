@@ -37,25 +37,16 @@ export interface BaziInfo {
   birthDate: Date;
   siZhu: SiZhu;
   shengXiao: ShengXiao;
-  shengXiaoEn: string; // 生肖英文名
   wuXing: WuXingStats;
   dayGanWuXing: WuXing; // 日干五行（代表本人）
-  dayGanWuXingEn: string; // 日干五行英文名
 }
 
-// 八字匹配度分析结果
+// 八字匹配度分析结果（仅结构化数据；正文在浏览时按当前语言实时重建）
 export interface BaziCompatibility {
   score: number; // 0-100
   shengXiaoScore: number; // 生肖相合度
   wuXingScore: number; // 五行相生相克度
   ganZhiScore: number; // 天干地支合化度
-  analysis: {
-    shengXiao: string; // 生肖分析文字
-    wuXing: string; // 五行分析文字
-    ganZhi: string; // 天干地支分析文字
-    overall: string; // 综合评价
-  };
-  suggestions: string[]; // 命理建议
 }
 
 // 八字分析结果（包含双方信息）

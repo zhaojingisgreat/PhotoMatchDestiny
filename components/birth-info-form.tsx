@@ -6,21 +6,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useI18n } from '@/lib/i18n/context';
 
 const formSchema = z.object({
   person1Name: z.string().optional(),
-  person1BirthDate: z.string().min(1, 'Please select birth date'),
+  person1BirthDate: z.string().min(1, 'selectDate'),
   person1BirthTime: z.string().optional(),
   person2Name: z.string().optional(),
-  person2BirthDate: z.string().min(1, 'Please select birth date'),
+  person2BirthDate: z.string().min(1, 'selectDate'),
   person2BirthTime: z.string().optional(),
 });
 
 export type BirthInfoFormData = z.infer<typeof formSchema>;
 
-// 12 时辰（传统地支），value 取时辰中点的代表小时，用于合成出生时间
+// 12 时辰（传统地支），value 取时辰中点的代表小时，用于合成出生时间。
+// 第一项的 label 走字典翻译；其余 12 时辰为传统术语，保持原样。
 const SHICHEN_OPTIONS: { value: string; label: string }[] = [
-  { value: '', label: "Don't know (uses noon)" },
+  { value: '', label: '' },
   { value: '00:00', label: '子 Zǐ · 23:00–01:00' },
   { value: '02:00', label: '丑 Chǒu · 01:00–03:00' },
   { value: '04:00', label: '寅 Yín · 03:00–05:00' },
@@ -40,6 +42,7 @@ interface BirthInfoFormProps {
 }
 
 export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
+  const { t } = useI18n();
   const {
     register,
     watch,
@@ -61,9 +64,9 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium text-foreground mb-2">Birth Date Information</h3>
+        <h3 className="text-lg font-medium text-foreground mb-2">{t('birthForm.title')}</h3>
         <p className="text-sm text-muted-foreground">
-          Birth dates will be used for BaZi astrology compatibility calculation
+          {t('birthForm.subtitle')}
         </p>
       </div>
 
@@ -73,16 +76,16 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
           <div className="space-y-6">
             <div className="flex items-center gap-2 mb-2">
               <div className="h-2 w-2 rounded-full bg-primary"></div>
-              <h4 className="text-base font-semibold text-primary">Person 1</h4>
+              <h4 className="text-base font-semibold text-primary">{t('birthForm.person1')}</h4>
             </div>
 
             <div className="space-y-3">
               <Label htmlFor="person1Name" className="text-sm font-medium text-foreground">
-                Name <span className="text-muted-foreground">(optional)</span>
+                {t('birthForm.name')} <span className="text-muted-foreground">{t('birthForm.nameOptional')}</span>
               </Label>
               <Input
                 id="person1Name"
-                placeholder="e.g., Alex"
+                placeholder={t('birthForm.namePlaceholder1')}
                 {...register('person1Name')}
                 className="input-airbnb"
               />
@@ -90,7 +93,7 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
 
             <div className="space-y-3">
               <Label htmlFor="person1BirthDate" className="text-sm font-medium text-foreground">
-                Birth Date <span className="text-primary">*</span>
+                {t('birthForm.birthDate')} <span className="text-primary">*</span>
               </Label>
               <Input
                 id="person1BirthDate"
@@ -101,14 +104,14 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
               />
               {errors.person1BirthDate && (
                 <p className="text-sm text-red-600 font-medium">
-                  {errors.person1BirthDate.message}
+                  {t(`birthForm.${errors.person1BirthDate.message}`)}
                 </p>
               )}
             </div>
 
             <div className="space-y-3">
               <Label htmlFor="person1BirthTime" className="text-sm font-medium text-foreground">
-                Birth Time <span className="text-muted-foreground">(optional, improves BaZi accuracy)</span>
+                {t('birthForm.birthTime')} <span className="text-muted-foreground">{t('birthForm.birthTimeHint')}</span>
               </Label>
               <select
                 id="person1BirthTime"
@@ -117,7 +120,7 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
                 defaultValue=""
               >
                 {SHICHEN_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  <option key={opt.value} value={opt.value}>{opt.value === '' ? t('birthForm.shichenUnknown') : opt.label}</option>
                 ))}
               </select>
             </div>
@@ -129,16 +132,16 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
           <div className="space-y-6">
             <div className="flex items-center gap-2 mb-2">
               <div className="h-2 w-2 rounded-full bg-primary"></div>
-              <h4 className="text-base font-semibold text-primary">Person 2</h4>
+              <h4 className="text-base font-semibold text-primary">{t('birthForm.person2')}</h4>
             </div>
 
             <div className="space-y-3">
               <Label htmlFor="person2Name" className="text-sm font-medium text-foreground">
-                Name <span className="text-muted-foreground">(optional)</span>
+                {t('birthForm.name')} <span className="text-muted-foreground">{t('birthForm.nameOptional')}</span>
               </Label>
               <Input
                 id="person2Name"
-                placeholder="e.g., Jordan"
+                placeholder={t('birthForm.namePlaceholder2')}
                 {...register('person2Name')}
                 className="input-airbnb"
               />
@@ -146,7 +149,7 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
 
             <div className="space-y-3">
               <Label htmlFor="person2BirthDate" className="text-sm font-medium text-foreground">
-                Birth Date <span className="text-primary">*</span>
+                {t('birthForm.birthDate')} <span className="text-primary">*</span>
               </Label>
               <Input
                 id="person2BirthDate"
@@ -157,14 +160,14 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
               />
               {errors.person2BirthDate && (
                 <p className="text-sm text-red-600 font-medium">
-                  {errors.person2BirthDate.message}
+                  {t(`birthForm.${errors.person2BirthDate.message}`)}
                 </p>
               )}
             </div>
 
             <div className="space-y-3">
               <Label htmlFor="person2BirthTime" className="text-sm font-medium text-foreground">
-                Birth Time <span className="text-muted-foreground">(optional, improves BaZi accuracy)</span>
+                {t('birthForm.birthTime')} <span className="text-muted-foreground">{t('birthForm.birthTimeHint')}</span>
               </Label>
               <select
                 id="person2BirthTime"
@@ -173,7 +176,7 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
                 defaultValue=""
               >
                 {SHICHEN_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  <option key={opt.value} value={opt.value}>{opt.value === '' ? t('birthForm.shichenUnknown') : opt.label}</option>
                 ))}
               </select>
             </div>
