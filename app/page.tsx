@@ -100,13 +100,6 @@ export default function HomePage() {
         formData.append('person2BirthTime', birthInfo.person2BirthTime);
       }
 
-      if (birthInfo.person1Name) {
-        formData.append('person1Name', birthInfo.person1Name);
-      }
-      if (birthInfo.person2Name) {
-        formData.append('person2Name', birthInfo.person2Name);
-      }
-
       // Generation language for AI prose + stored result locale
       formData.append('locale', locale);
 

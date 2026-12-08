@@ -9,10 +9,8 @@ import { Label } from '@/components/ui/label';
 import { useI18n } from '@/lib/i18n/context';
 
 const formSchema = z.object({
-  person1Name: z.string().optional(),
   person1BirthDate: z.string().min(1, 'selectDate'),
   person1BirthTime: z.string().optional(),
-  person2Name: z.string().optional(),
   person2BirthDate: z.string().min(1, 'selectDate'),
   person2BirthTime: z.string().optional(),
 });
@@ -59,7 +57,7 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
   React.useEffect(() => {
     onDataChange(watchedData);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchedData.person1Name, watchedData.person1BirthDate, watchedData.person1BirthTime, watchedData.person2Name, watchedData.person2BirthDate, watchedData.person2BirthTime]);
+  }, [watchedData.person1BirthDate, watchedData.person1BirthTime, watchedData.person2BirthDate, watchedData.person2BirthTime]);
 
   return (
     <div className="space-y-6">
@@ -77,18 +75,6 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
             <div className="flex items-center gap-2 mb-2">
               <div className="h-2 w-2 rounded-full bg-primary"></div>
               <h4 className="text-base font-semibold text-primary">{t('birthForm.person1')}</h4>
-            </div>
-
-            <div className="space-y-3">
-              <Label htmlFor="person1Name" className="text-sm font-medium text-foreground">
-                {t('birthForm.name')} <span className="text-muted-foreground">{t('birthForm.nameOptional')}</span>
-              </Label>
-              <Input
-                id="person1Name"
-                placeholder={t('birthForm.namePlaceholder1')}
-                {...register('person1Name')}
-                className="input-airbnb"
-              />
             </div>
 
             <div className="space-y-3">
@@ -133,18 +119,6 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
             <div className="flex items-center gap-2 mb-2">
               <div className="h-2 w-2 rounded-full bg-primary"></div>
               <h4 className="text-base font-semibold text-primary">{t('birthForm.person2')}</h4>
-            </div>
-
-            <div className="space-y-3">
-              <Label htmlFor="person2Name" className="text-sm font-medium text-foreground">
-                {t('birthForm.name')} <span className="text-muted-foreground">{t('birthForm.nameOptional')}</span>
-              </Label>
-              <Input
-                id="person2Name"
-                placeholder={t('birthForm.namePlaceholder2')}
-                {...register('person2Name')}
-                className="input-airbnb"
-              />
             </div>
 
             <div className="space-y-3">
