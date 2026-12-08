@@ -11,6 +11,25 @@ import { useI18n } from '@/lib/i18n/context';
 import { LanguageSwitcher } from '@/lib/i18n/components/language-switcher';
 import { SocialProof } from '@/components/social-proof';
 
+// Decorative floating hearts. The values are computed once at module scope with
+// a seeded PRNG so the server HTML and the client render are byte-identical —
+// Math.random() during render causes React hydration mismatches.
+const FLOATING_HEARTS = (() => {
+  let seed = 0;
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return Array.from({ length: 12 }, (_, i) => ({
+    left: `${(random() * 100).toFixed(2)}%`,
+    top: `${(random() * 100).toFixed(2)}%`,
+    size: Math.round(random() * 25 + 15),
+    delay: `${(i * 0.6).toFixed(1)}s`,
+  }));
+})();
+
 export default function HomePage() {
   const router = useRouter();
   const { t, locale, messages } = useI18n();
@@ -120,21 +139,21 @@ export default function HomePage() {
 
         {/* Floating Hearts Animation */}
         <div className="absolute inset-0 z-[1] pointer-events-none overflow-hidden">
-          {[...Array(12)].map((_, i) => (
+          {FLOATING_HEARTS.map((heart, i) => (
             <div
               key={i}
               className="absolute animate-float-heart"
               style={{
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
-                animationDelay: `${i * 0.6}s`,
+                left: heart.left,
+                top: heart.top,
+                animationDelay: heart.delay,
                 opacity: 0.12,
               }}
             >
               <Heart
                 className="text-pink-400"
                 fill="currentColor"
-                size={Math.random() * 25 + 15}
+                size={heart.size}
               />
             </div>
           ))}
