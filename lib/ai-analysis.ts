@@ -4,25 +4,65 @@
  */
 
 import { AIAnalysisResult } from '@/types/analysis';
-import { PHOTO_ANALYSIS_PROMPT, languageInstruction } from './prompts';
+import { PHOTO_ANALYSIS_PROMPT, PORTRAIT_ANALYSIS_PROMPT, languageInstruction } from './prompts';
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config';
 
+/** Second portrait for "two separate photos" mode (first image = Person 1). */
+export interface SecondaryImage {
+  buffer: Buffer;
+  mimeType: string;
+}
+
+type ImagePart = { type: 'image_url'; image_url: { url: string } };
+type TextPart = { type: 'text'; text: string };
+
 /**
- * Analyze a couple's photo
- * @param imageBuffer Image buffer data
- * @param mimeType Image MIME type
+ * Analyze couple photo(s).
+ *
+ * With one image, the photo is treated as a couple photo showing both people.
+ * With a second image, both are treated as separate single-person portraits
+ * (first = Person 1, second = Person 2) and the portrait-mode prompt is used.
+ *
+ * @param imageBuffer First image buffer data
+ * @param mimeType First image MIME type
  * @param locale Target language for the generated prose
+ * @param secondImage Optional second portrait image
  * @returns AI analysis result
  */
 export async function analyzePhoto(
   imageBuffer: Buffer,
   mimeType: string = 'image/jpeg',
-  locale: Locale = DEFAULT_LOCALE
+  locale: Locale = DEFAULT_LOCALE,
+  secondImage?: SecondaryImage
 ): Promise<AIAnalysisResult> {
   try {
-    // Convert the image to a base64 data URL (OpenAI vision format)
-    const base64Image = imageBuffer.toString('base64');
-    const dataUrl = `data:${mimeType};base64,${base64Image}`;
+    // Convert the image(s) to base64 data URLs (OpenAI vision format)
+    const toDataUrl = (buffer: Buffer, type: string) =>
+      `data:${type};base64,${buffer.toString('base64')}`;
+
+    const content: (ImagePart | TextPart)[] = [
+      {
+        type: 'image_url',  // OpenAI vision format
+        image_url: {
+          url: toDataUrl(imageBuffer, mimeType),
+        },
+      },
+    ];
+
+    if (secondImage) {
+      content.push({
+        type: 'image_url',
+        image_url: {
+          url: toDataUrl(secondImage.buffer, secondImage.mimeType),
+        },
+      });
+    }
+
+    const prompt = secondImage ? PORTRAIT_ANALYSIS_PROMPT : PHOTO_ANALYSIS_PROMPT;
+    content.push({
+      type: 'text',
+      text: prompt + languageInstruction(locale),
+    });
 
     // Vision API configuration (Wanjie MaaS, OpenAI-compatible endpoint)
     const apiKey = process.env.WANJIE_API_KEY || '';
@@ -36,18 +76,7 @@ export async function analyzePhoto(
       messages: [
         {
           role: 'user',
-          content: [
-            {
-              type: 'image_url',  // OpenAI vision format
-              image_url: {
-                url: dataUrl,  // base64 data URL
-              },
-            },
-            {
-              type: 'text',
-              text: PHOTO_ANALYSIS_PROMPT + languageInstruction(locale),
-            },
-          ],
+          content,
         },
       ],
     };

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { PhotoUpload } from '@/components/photo-upload';
+import { PhotoUpload, EMPTY_PHOTO_SELECTION, type PhotoSelection } from '@/components/photo-upload';
 import { BirthInfoForm, type BirthInfoFormData } from '@/components/birth-info-form';
 import { Heart, Sparkles, Brain, Users, Shield, FileText, Zap, Star, Lock, Eye, CheckCircle2, Image as ImageIconLucide } from 'lucide-react';
 import Image from 'next/image';
@@ -33,7 +33,7 @@ const FLOATING_HEARTS = (() => {
 export default function HomePage() {
   const router = useRouter();
   const { t, locale, messages } = useI18n();
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoSelection, setPhotoSelection] = useState<PhotoSelection>(EMPTY_PHOTO_SELECTION);
   const [birthInfo, setBirthInfo] = useState<BirthInfoFormData | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string>('');
@@ -58,10 +58,21 @@ export default function HomePage() {
     e.preventDefault();
     setError('');
 
-    // Validate data
-    if (!photo) {
-      setError(t('home.errorNoPhoto'));
-      return;
+    // Validate photo selection: one couple photo, or both portraits
+    const { mode, couple, portrait1, portrait2 } = photoSelection;
+    let photoFiles: { photo: File; photo2?: File };
+    if (mode === 'couple') {
+      if (!couple) {
+        setError(t('home.errorNoPhoto'));
+        return;
+      }
+      photoFiles = { photo: couple };
+    } else {
+      if (!portrait1 || !portrait2) {
+        setError(t('home.errorNoPortraits'));
+        return;
+      }
+      photoFiles = { photo: portrait1, photo2: portrait2 };
     }
 
     if (!birthInfo?.person1BirthDate || !birthInfo?.person2BirthDate) {
@@ -74,7 +85,11 @@ export default function HomePage() {
     try {
       // Build form data
       const formData = new FormData();
-      formData.append('photo', photo);
+      formData.append('photo', photoFiles.photo);
+      // Second portrait (portraits mode) → API switches to two-image analysis
+      if (photoFiles.photo2) {
+        formData.append('photo2', photoFiles.photo2);
+      }
       formData.append('person1BirthDate', birthInfo.person1BirthDate);
       formData.append('person2BirthDate', birthInfo.person2BirthDate);
 
@@ -357,8 +372,15 @@ export default function HomePage() {
           <form onSubmit={handleSubmit} className="space-y-8 mb-12">
             <div className="card-airbnb p-8 sm:p-10">
               <PhotoUpload
-                onPhotoChange={setPhoto}
-                error={!photo && error ? t('home.errorNoPhoto') : ''}
+                onChange={setPhotoSelection}
+                error={
+                  error &&
+                  (photoSelection.mode === 'couple'
+                    ? !photoSelection.couple
+                    : !photoSelection.portrait1 || !photoSelection.portrait2)
+                    ? t(photoSelection.mode === 'couple' ? 'home.errorNoPhoto' : 'home.errorNoPortraits')
+                    : ''
+                }
               />
             </div>
 

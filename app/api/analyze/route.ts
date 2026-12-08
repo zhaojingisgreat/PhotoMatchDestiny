@@ -71,13 +71,29 @@ export async function POST(request: NextRequest) {
     const photoBuffer = Buffer.from(await photo.arrayBuffer());
     const photoMimeType = photo.type || 'image/jpeg';
 
+    // 第二张照片（单人照模式，可选）：存在时 AI 按「两张独立人像」模式分析
+    const photo2Entry = formData.get('photo2');
+    const photo2 = photo2Entry instanceof File && photo2Entry.size > 0 ? photo2Entry : null;
+    if (photo2 && !photo2.type.startsWith('image/')) {
+      return NextResponse.json(
+        { error: '请上传有效的图片文件' },
+        { status: 400 }
+      );
+    }
+    const photo2Buffer = photo2 ? Buffer.from(await photo2.arrayBuffer()) : null;
+
     // 生成 sessionId
     const sessionId = Date.now().toString(36) + Math.random().toString(36).substring(2);
 
     // 并行执行 AI 分析和八字计算
     const [aiAnalysis, baziAnalysis] = await Promise.all([
       // AI 照片分析
-      analyzePhoto(photoBuffer, photoMimeType, locale),
+      analyzePhoto(
+        photoBuffer,
+        photoMimeType,
+        locale,
+        photo2Buffer ? { buffer: photo2Buffer, mimeType: photo2!.type || 'image/jpeg' } : undefined
+      ),
 
       // 八字计算
       analyzeBazi(
