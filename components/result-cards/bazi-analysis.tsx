@@ -14,9 +14,11 @@ interface BaziAnalysisCardProps {
 
 function PersonBazi({
   person,
+  label,
   accent,
 }: {
   person: BaziAnalysisResult['person1'];
+  label: string;
   accent: string;
 }) {
   const { t, locale } = useI18n();
@@ -27,7 +29,7 @@ function PersonBazi({
       <div className="mb-3 flex items-center gap-2">
         <Calendar className="h-4 w-4" style={{ color: accent }} />
         <span className="text-sm font-semibold text-slate-800">
-          {t('common.person')} · {shengXiaoName}
+          {label} · {shengXiaoName}
         </span>
       </div>
 
@@ -87,8 +89,8 @@ export function BaziAnalysisCard({ analysis }: BaziAnalysisCardProps) {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <PersonBazi person={person1} accent="#f43f5e" />
-        <PersonBazi person={person2} accent="#8b5cf6" />
+        <PersonBazi person={person1} label={t('common.person1')} accent="#f43f5e" />
+        <PersonBazi person={person2} label={t('common.person2')} accent="#8b5cf6" />
       </div>
 
       {/* Compatibility */}

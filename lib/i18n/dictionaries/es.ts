@@ -5,7 +5,6 @@ export const es: Messages = {
     appName: 'PhotoMatchDestiny',
     person1: 'Persona 1',
     person2: 'Persona 2',
-    person: 'Persona',
     outOf100: 'de 100',
   },
 

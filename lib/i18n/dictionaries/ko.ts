@@ -5,7 +5,6 @@ export const ko: Messages = {
     appName: 'PhotoMatchDestiny',
     person1: '첫 번째 사람',
     person2: '두 번째 사람',
-    person: '사람',
     outOf100: '100점 만점',
   },
 

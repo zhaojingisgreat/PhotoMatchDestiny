@@ -5,7 +5,6 @@ export const ja: Messages = {
     appName: 'PhotoMatchDestiny',
     person1: '1人目',
     person2: '2人目',
-    person: '人物',
     outOf100: '／100点',
   },
 

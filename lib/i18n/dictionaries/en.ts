@@ -8,7 +8,6 @@ export const en = {
     appName: 'PhotoMatchDestiny',
     person1: 'Person 1',
     person2: 'Person 2',
-    person: 'Person',
     outOf100: 'out of 100',
   },
 

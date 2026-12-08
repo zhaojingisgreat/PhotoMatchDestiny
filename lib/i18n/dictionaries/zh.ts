@@ -5,7 +5,6 @@ export const zh: Messages = {
     appName: 'PhotoMatchDestiny',
     person1: '第一位',
     person2: '第二位',
-    person: '个人',
     outOf100: '满分 100',
   },
 
