@@ -79,10 +79,12 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
   }, [state, onChange]);
 
   // Validate + compress a file in the browser BEFORE upload.
-  // Vercel serverless functions reject request bodies larger than 4.5MB,
-  // so we shrink each image to stay well under that limit (and speed uploads).
+  // Vercel serverless functions reject request bodies larger than 4.5MB, so
+  // each image is shrunk to fit that budget: the couple photo travels alone
+  // (~3.5MB), while in portraits mode two images share one request (~1.9MB
+  // each). Compression is automatic — users can pick multi-MB originals.
   const validateAndCompress = useCallback(
-    async (file: File): Promise<File | null> => {
+    async (file: File, isPortrait: boolean): Promise<File | null> => {
       if (!file.type.startsWith('image/')) {
         alert(t('photoUpload.alertInvalidType'));
         return null;
@@ -91,16 +93,17 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
         alert(t('photoUpload.alertTooLarge'));
         return null;
       }
+      const maxSizeMB = isPortrait ? 1.9 : 3.5;
       try {
         return await imageCompression(file, {
-          maxSizeMB: 1,
-          maxWidthOrHeight: 1920,
+          maxSizeMB,
+          maxWidthOrHeight: 2560,
           useWebWorker: true,
           fileType: 'image/jpeg',
         });
       } catch (err) {
         console.error('Image compression failed, falling back to original:', err);
-        if (file.size > 4 * 1024 * 1024) {
+        if (file.size > maxSizeMB * 1024 * 1024) {
           alert(t('photoUpload.alertCompressFailed'));
           return null;
         }
@@ -114,7 +117,7 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
     async (slot: SlotKey, file: File) => {
       setBusy((b) => ({ ...b, [slot]: true }));
       try {
-        const uploadFile = await validateAndCompress(file);
+        const uploadFile = await validateAndCompress(file, slot !== 'couple');
         if (!uploadFile) return;
         const preview = await readAsDataURL(uploadFile);
         setState((s) => ({ ...s, [slot]: { file: uploadFile, preview } }));

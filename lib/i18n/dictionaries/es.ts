@@ -165,7 +165,7 @@ export const es: Messages = {
     switchToCouple: 'Volver a la foto de pareja',
     alertInvalidType: 'Por favor, sube un archivo de imagen',
     alertTooLarge: 'El archivo de imagen no puede superar los 10 MB',
-    alertCompressFailed: 'Esta imagen es demasiado grande para procesarla. Por favor, elige una más pequeña (menos de 4 MB).',
+    alertCompressFailed: 'No pudimos procesar esta imagen. Por favor, prueba con otra foto.',
   },
 
   birthForm: {

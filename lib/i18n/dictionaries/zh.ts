@@ -165,7 +165,7 @@ export const zh: Messages = {
     switchToCouple: '改为上传情侣合照',
     alertInvalidType: '请上传图片文件',
     alertTooLarge: '图片文件不能超过 10MB',
-    alertCompressFailed: '这张图片太大，无法处理。请选择一张更小的（小于 4MB）。',
+    alertCompressFailed: '这张图片无法处理，请换一张更清晰的照片试试。',
   },
 
   birthForm: {

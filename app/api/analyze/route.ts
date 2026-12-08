@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 读取图片数据（图片已在浏览器端压缩到 ≤1MB、≤1920px，服务端无需再处理）
+    // 读取图片数据（图片已在浏览器端压缩：合照 ≤3.5MB，单人照每张 ≤1.9MB，均 ≤2560px）
     const photoBuffer = Buffer.from(await photo.arrayBuffer());
     const photoMimeType = photo.type || 'image/jpeg';
 

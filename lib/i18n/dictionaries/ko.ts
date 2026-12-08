@@ -165,7 +165,7 @@ export const ko: Messages = {
     switchToCouple: '커플 사진으로 돌아가기',
     alertInvalidType: '이미지 파일을 업로드해 주세요',
     alertTooLarge: '이미지 파일은 10MB를 초과할 수 없습니다',
-    alertCompressFailed: '이 이미지는 처리하기에 너무 큽니다. 더 작은 이미지(4MB 미만)를 선택해 주세요.',
+    alertCompressFailed: '이 이미지를 처리할 수 없습니다. 다른 사진으로 시도해 주세요.',
   },
 
   birthForm: {

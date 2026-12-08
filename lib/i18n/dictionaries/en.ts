@@ -168,7 +168,7 @@ export const en = {
     switchToCouple: 'Back to couple photo',
     alertInvalidType: 'Please upload an image file',
     alertTooLarge: 'Image file cannot exceed 10MB',
-    alertCompressFailed: 'This image is too large to process. Please choose a smaller one (under 4MB).',
+    alertCompressFailed: 'We couldn\'t process this image. Please try a different or clearer photo.',
   },
 
   birthForm: {

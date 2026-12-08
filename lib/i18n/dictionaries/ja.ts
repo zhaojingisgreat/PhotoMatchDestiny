@@ -165,7 +165,7 @@ export const ja: Messages = {
     switchToCouple: 'カップル写真に切り替える',
     alertInvalidType: '画像ファイルをアップロードしてください',
     alertTooLarge: '画像ファイルは10MBを超えられません',
-    alertCompressFailed: 'この画像は大きすぎて処理できません。もっと小さいもの（4MB未満）を選んでください。',
+    alertCompressFailed: 'この画像は処理できませんでした。別の写真でお試しください。',
   },
 
   birthForm: {
