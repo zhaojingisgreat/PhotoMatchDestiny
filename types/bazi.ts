@@ -33,7 +33,6 @@ export interface WuXingStats {
 
 // 单人八字信息
 export interface BaziInfo {
-  name?: string;
   birthDate: Date;
   siZhu: SiZhu;
   shengXiao: ShengXiao;

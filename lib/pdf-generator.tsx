@@ -372,7 +372,7 @@ export function PDFReport({ result }: PDFReportProps) {
         {/* Both charts */}
         <View style={styles.baziContainer}>
           <View style={styles.baziCard}>
-            <Text style={styles.baziTitle}>{person1.name || tr('common.person1')} · {getShengXiaoName(person1.shengXiao, locale)}</Text>
+            <Text style={styles.baziTitle}>{tr('common.person1')} · {getShengXiaoName(person1.shengXiao, locale)}</Text>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>{tr('pdf.chineseZodiac')}</Text>
               <Text style={styles.baziValue}>{getShengXiaoName(person1.shengXiao, locale)}</Text>
@@ -396,7 +396,7 @@ export function PDFReport({ result }: PDFReportProps) {
           </View>
 
           <View style={[styles.baziCard, { backgroundColor: '#e9d5ff' }]}>
-            <Text style={[styles.baziTitle, { color: '#7c3aed' }]}>{person2.name || tr('common.person2')} · {getShengXiaoName(person2.shengXiao, locale)}</Text>
+            <Text style={[styles.baziTitle, { color: '#7c3aed' }]}>{tr('common.person2')} · {getShengXiaoName(person2.shengXiao, locale)}</Text>
             <View style={styles.baziRow}>
               <Text style={styles.baziLabel}>{tr('pdf.chineseZodiac')}</Text>
               <Text style={styles.baziValue}>{getShengXiaoName(person2.shengXiao, locale)}</Text>

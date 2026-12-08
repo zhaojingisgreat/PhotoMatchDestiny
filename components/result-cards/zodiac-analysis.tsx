@@ -31,7 +31,7 @@ function SignCard({
           {info.symbol}
         </div>
         <div>
-          <div className="text-base font-semibold text-slate-900">{info.name || signName}</div>
+          <div className="text-base font-semibold text-slate-900">{signName}</div>
           <div className="text-xs text-slate-500">
             {signName} · {getDateRange(info.sign, locale)}
           </div>

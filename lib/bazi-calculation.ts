@@ -58,7 +58,7 @@ const SHENGXIAO_COMPATIBILITY: Record<ShengXiao, { best: ShengXiao[]; worst: She
 /**
  * 计算单人八字信息
  */
-export function calculateBazi(birthDate: Date, name?: string): BaziInfo {
+export function calculateBazi(birthDate: Date): BaziInfo {
   const solar = Solar.fromDate(birthDate);
   const lunar = solar.getLunar();
 
@@ -83,7 +83,6 @@ export function calculateBazi(birthDate: Date, name?: string): BaziInfo {
   const dayGanWuXing = TIANGAN_WUXING[siZhu.day.gan];
 
   return {
-    name,
     birthDate,
     siZhu,
     shengXiao,
@@ -273,12 +272,10 @@ export function calculateCompatibility(bazi1: BaziInfo, bazi2: BaziInfo): BaziCo
  */
 export function analyzeBazi(
   person1Date: Date,
-  person2Date: Date,
-  person1Name?: string,
-  person2Name?: string
+  person2Date: Date
 ): BaziAnalysisResult {
-  const person1 = calculateBazi(person1Date, person1Name);
-  const person2 = calculateBazi(person2Date, person2Name);
+  const person1 = calculateBazi(person1Date);
+  const person2 = calculateBazi(person2Date);
   const compatibility = calculateCompatibility(person1, person2);
 
   return {

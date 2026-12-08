@@ -21,7 +21,6 @@ export type ZodiacModality = 'Cardinal' | 'Fixed' | 'Mutable';
 
 // Single person's zodiac info
 export interface ZodiacInfo {
-  name?: string;
   sign: ZodiacSign;
   symbol: string; // Unicode symbol, e.g. ♈
   element: ZodiacElement;

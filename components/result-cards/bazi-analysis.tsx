@@ -27,7 +27,7 @@ function PersonBazi({
       <div className="mb-3 flex items-center gap-2">
         <Calendar className="h-4 w-4" style={{ color: accent }} />
         <span className="text-sm font-semibold text-slate-800">
-          {person.name || t('common.person')} · {shengXiaoName}
+          {t('common.person')} · {shengXiaoName}
         </span>
       </div>
 

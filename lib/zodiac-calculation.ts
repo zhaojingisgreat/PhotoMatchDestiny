@@ -79,10 +79,9 @@ export function getZodiacSign(date: Date): SignMeta {
 /**
  * Build zodiac info for a single person
  */
-export function calculateZodiac(birthDate: Date, name?: string): ZodiacInfo {
+export function calculateZodiac(birthDate: Date): ZodiacInfo {
   const meta = getZodiacSign(birthDate);
   return {
-    name,
     sign: meta.sign,
     symbol: meta.symbol,
     element: meta.element,
@@ -171,12 +170,10 @@ export function calculateZodiacCompatibility(z1: ZodiacInfo, z2: ZodiacInfo): Zo
  */
 export function analyzeZodiac(
   person1Date: Date,
-  person2Date: Date,
-  person1Name?: string,
-  person2Name?: string
+  person2Date: Date
 ): ZodiacAnalysisResult {
-  const person1 = calculateZodiac(person1Date, person1Name);
-  const person2 = calculateZodiac(person2Date, person2Name);
+  const person1 = calculateZodiac(person1Date);
+  const person2 = calculateZodiac(person2Date);
   const compatibility = calculateZodiacCompatibility(person1, person2);
 
   return {

@@ -32,10 +32,8 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
 
     const photo = formData.get('photo') as File;
-    const person1Name = formData.get('person1Name') as string | null;
     const person1BirthDate = formData.get('person1BirthDate') as string;
     const person1BirthTime = formData.get('person1BirthTime') as string | null;
-    const person2Name = formData.get('person2Name') as string | null;
     const person2BirthDate = formData.get('person2BirthDate') as string;
     const person2BirthTime = formData.get('person2BirthTime') as string | null;
 
@@ -98,18 +96,14 @@ export async function POST(request: NextRequest) {
       // 八字计算
       analyzeBazi(
         person1Birth,
-        person2Birth,
-        person1Name || undefined,
-        person2Name || undefined
+        person2Birth
       ),
     ]);
 
     // 星座分析（基于出生日期）
     const zodiacAnalysis = analyzeZodiac(
       person1Birth,
-      person2Birth,
-      person1Name || undefined,
-      person2Name || undefined
+      person2Birth
     );
 
     // 计算综合匹配度
