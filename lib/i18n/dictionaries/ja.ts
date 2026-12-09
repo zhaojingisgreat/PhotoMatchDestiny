@@ -142,6 +142,13 @@ export const ja: Messages = {
       count: '{count}組のカップルが診断済み',
       trust: '世界中のカップルに選ばれています',
     },
+
+    heroDimensions: {
+      faceReading: { label: '人相', desc: '目元穏やか、相が調和' },
+      bazi: { label: '八字', desc: '日柱が和合、命が補い合う' },
+      astrology: { label: '占星術', desc: '金星が重なり、縁が深い' },
+      fiveElements: { label: '五行', desc: '水木相生、気が整う' },
+    },
   },
 
   photoUpload: {

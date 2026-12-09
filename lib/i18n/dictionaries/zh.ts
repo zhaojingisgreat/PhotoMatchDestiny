@@ -142,6 +142,13 @@ export const zh: Messages = {
       count: '已有 {count} 对情侣测试',
       trust: '全球情侣的共同选择',
     },
+
+    heroDimensions: {
+      faceReading: { label: '面相', desc: '眉眼舒展，相理相生' },
+      bazi: { label: '八字', desc: '日柱相合，命格互补' },
+      astrology: { label: '星盘', desc: '金星同宫，情深意笃' },
+      fiveElements: { label: '五行', desc: '水木相生，气场调和' },
+    },
   },
 
   photoUpload: {

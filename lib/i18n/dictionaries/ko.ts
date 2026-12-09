@@ -142,6 +142,13 @@ export const ko: Messages = {
       count: '{count}쌍의 커플이 테스트했어요',
       trust: '전 세계 커플이 신뢰하는 서비스',
     },
+
+    heroDimensions: {
+      faceReading: { label: '관상', desc: '부드러운 눈매, 상이 조화' },
+      bazi: { label: '사주', desc: '일주가 상합, 명이 상보' },
+      astrology: { label: '점성술', desc: '금성이 동궁, 인연이 깊음' },
+      fiveElements: { label: '오행', desc: '수목상생, 기운이 조화' },
+    },
   },
 
   photoUpload: {

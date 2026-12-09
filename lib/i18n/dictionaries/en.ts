@@ -145,6 +145,13 @@ export const en = {
       count: '{count} couples matched',
       trust: 'Trusted by couples worldwide',
     },
+
+    heroDimensions: {
+      faceReading: { label: 'Face Reading', desc: 'Soft brows, features in harmony' },
+      bazi: { label: 'BaZi', desc: 'Day pillars aligned, fates complement' },
+      astrology: { label: 'Astrology', desc: 'Venus in sync, hearts entwined' },
+      fiveElements: { label: 'Five Elements', desc: 'Water feeds Wood, energies in balance' },
+    },
   },
 
   photoUpload: {

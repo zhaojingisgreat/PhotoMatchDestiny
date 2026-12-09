@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useI18n } from '@/lib/i18n/context';
 import { LanguageSwitcher } from '@/lib/i18n/components/language-switcher';
 import { SocialProof } from '@/components/social-proof';
+import { HeroShowcase } from '@/components/hero-showcase';
 
 // Decorative floating hearts. The values are computed once at module scope with
 // a seeded PRNG so the server HTML and the client render are byte-identical —
@@ -309,29 +310,8 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Column - Image */}
-            <div className="relative order-1 lg:order-2">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl transform hover:scale-[1.02] transition-transform duration-500">
-                <Image
-                  src="/hero-couple.png"
-                  alt={t('home.heroAlt')}
-                  width={800}
-                  height={800}
-                  className="w-full h-auto"
-                  priority
-                />
-                {/* Gradient overlay for extra romance */}
-                <div className="absolute inset-0 bg-gradient-to-t from-pink-500/10 via-transparent to-transparent pointer-events-none"></div>
-              </div>
-
-              {/* Decorative hearts around image */}
-              <div className="absolute -top-4 -right-4 animate-bounce">
-                <Heart className="w-12 h-12 text-pink-400 opacity-60" fill="currentColor" />
-              </div>
-              <div className="absolute -bottom-4 -left-4 animate-bounce" style={{ animationDelay: '0.5s' }}>
-                <Heart className="w-10 h-10 text-pink-400 opacity-60" fill="currentColor" />
-              </div>
-            </div>
+            {/* Right Column - Dynamic showcase (3 couples + live analysis cards) */}
+            <HeroShowcase />
           </div>
         </div>
 

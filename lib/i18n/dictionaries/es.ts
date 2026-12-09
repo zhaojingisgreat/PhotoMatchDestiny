@@ -142,6 +142,13 @@ export const es: Messages = {
       count: '{count} parejas analizadas',
       trust: 'La confianza de parejas de todo el mundo',
     },
+
+    heroDimensions: {
+      faceReading: { label: 'Fisonomía', desc: 'Rasgos suaves, en armonía' },
+      bazi: { label: 'BaZi', desc: 'Pilares afines, destinos que se complementan' },
+      astrology: { label: 'Astrología', desc: 'Venus en sintonía, vínculo profundo' },
+      fiveElements: { label: 'Cinco Elementos', desc: 'El Agua nutre la Madera, energías en equilibrio' },
+    },
   },
 
   photoUpload: {
