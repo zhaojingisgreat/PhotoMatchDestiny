@@ -54,11 +54,11 @@ export function SocialProof() {
 
         {/* 堆叠头像圆点（纯 CSS，模拟情侣头像） */}
         <div className="flex -space-x-2">
-          {['bg-pink-300', 'bg-rose-300', 'bg-orange-300', 'bg-purple-300'].map(
+          {['bg-[#c9a86a]', 'bg-[#b08a46]', 'bg-[#8a9a7b]', 'bg-[#a98c6d]'].map(
             (color, i) => (
               <span
                 key={i}
-                className={`inline-block h-6 w-6 rounded-full ring-2 ring-white ${color}`}
+                className={`inline-block h-6 w-6 rounded-full ring-2 ring-ivory ${color}`}
               />
             )
           )}
@@ -67,14 +67,14 @@ export function SocialProof() {
 
       {/* 计数文案 / 占位骨架 */}
       {countText ? (
-        <p className="text-sm font-medium text-gray-700 transition-opacity duration-500">
+        <p className="text-sm font-medium text-ink transition-opacity duration-500">
           {countText}
         </p>
       ) : (
-        <span className="inline-block h-4 w-44 animate-pulse rounded bg-gray-200" />
+        <span className="inline-block h-4 w-44 animate-pulse rounded bg-ink/10" />
       )}
 
-      <p className="text-xs text-gray-500">{t('home.socialProof.trust')}</p>
+      <p className="text-xs text-ink-soft">{t('home.socialProof.trust')}</p>
     </div>
   );
 }

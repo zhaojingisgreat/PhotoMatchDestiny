@@ -25,7 +25,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#ec4899',
+  themeColor: '#f7f4ee',
 };
 
 export default function RootLayout({

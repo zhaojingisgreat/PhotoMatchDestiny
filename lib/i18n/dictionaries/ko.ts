@@ -25,7 +25,7 @@ export const ko: Messages = {
     heroLine2: '당신의 운명을 찾아보세요.',
     cta: '내 짝 찾기',
     badgeUpload: '사진 업로드',
-    badgeMatch: 'AI 매칭',
+    badgeMatch: '매칭 분석',
     badgeDestiny: '운명 찾기',
     heroAlt: '사랑에 빠진 행복한 커플',
     scrollHint: '더 알아보기',

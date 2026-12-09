@@ -25,7 +25,7 @@ export const ja: Messages = {
     heroLine2: '運命の相手を見つけよう。',
     cta: '相性を診断する',
     badgeUpload: '写真をアップロード',
-    badgeMatch: 'AIマッチング',
+    badgeMatch: 'マッチ分析',
     badgeDestiny: '運命を見つける',
     heroAlt: '愛し合う幸せなカップル',
     scrollHint: 'もっと見る',

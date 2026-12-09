@@ -28,7 +28,7 @@ export const en = {
     heroLine2: 'Find your destiny.',
     cta: 'Find Your Match',
     badgeUpload: 'Upload Photo',
-    badgeMatch: 'AI Matching',
+    badgeMatch: 'Match Analysis',
     badgeDestiny: 'Find Destiny',
     heroAlt: 'Happy couple in love',
     scrollHint: 'Discover More',

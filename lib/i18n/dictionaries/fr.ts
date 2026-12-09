@@ -25,7 +25,7 @@ export const fr: Messages = {
     heroLine2: 'Trouvez votre destin.',
     cta: 'Trouvez votre match',
     badgeUpload: 'Importer une photo',
-    badgeMatch: 'Analyse par IA',
+    badgeMatch: 'Analyse de match',
     badgeDestiny: 'Trouvez le destin',
     heroAlt: 'Couple heureux et amoureux',
     scrollHint: 'Découvrez plus',

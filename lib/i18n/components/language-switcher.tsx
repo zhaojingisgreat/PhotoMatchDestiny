@@ -59,7 +59,7 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
               className="flex w-full items-center justify-between px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50"
             >
               <span>{LOCALE_LABELS[l]}</span>
-              {l === locale && <Check className="h-4 w-4 text-pink-500" />}
+              {l === locale && <Check className="h-4 w-4 text-gold" />}
             </button>
           ))}
         </div>

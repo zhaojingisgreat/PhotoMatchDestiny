@@ -5,31 +5,12 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { PhotoUpload, EMPTY_PHOTO_SELECTION, type PhotoSelection } from '@/components/photo-upload';
 import { BirthInfoForm, type BirthInfoFormData } from '@/components/birth-info-form';
-import { Heart, Sparkles, Brain, Users, Shield, FileText, Zap, Star, Lock, Eye, CheckCircle2, Image as ImageIconLucide } from 'lucide-react';
+import { Heart, Sparkles, Brain, Users, Shield, FileText, Zap, Star, Lock, Eye, CheckCircle2, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { useI18n } from '@/lib/i18n/context';
 import { LanguageSwitcher } from '@/lib/i18n/components/language-switcher';
 import { SocialProof } from '@/components/social-proof';
 import { HeroShowcase } from '@/components/hero-showcase';
-
-// Decorative floating hearts. The values are computed once at module scope with
-// a seeded PRNG so the server HTML and the client render are byte-identical —
-// Math.random() during render causes React hydration mismatches.
-const FLOATING_HEARTS = (() => {
-  let seed = 0;
-  const random = () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return Array.from({ length: 12 }, (_, i) => ({
-    left: `${(random() * 100).toFixed(2)}%`,
-    top: `${(random() * 100).toFixed(2)}%`,
-    size: Math.round(random() * 25 + 15),
-    delay: `${(i * 0.6).toFixed(1)}s`,
-  }));
-})();
 
 export default function HomePage() {
   const router = useRouter();
@@ -138,125 +119,75 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top bar with language switcher */}
-      <div className="absolute top-0 right-0 z-30 p-4">
-        <LanguageSwitcher />
-      </div>
-      {/* Hero Section - Split Layout */}
-      <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-pink-50 via-rose-50 to-orange-50">
-
-        {/* Floating Hearts Animation */}
-        <div className="absolute inset-0 z-[1] pointer-events-none overflow-hidden">
-          {FLOATING_HEARTS.map((heart, i) => (
-            <div
-              key={i}
-              className="absolute animate-float-heart"
-              style={{
-                left: heart.left,
-                top: heart.top,
-                animationDelay: heart.delay,
-                opacity: 0.12,
-              }}
-            >
-              <Heart
-                className="text-pink-400"
-                fill="currentColor"
-                size={heart.size}
-              />
-            </div>
-          ))}
+    <div className="min-h-screen bg-ivory">
+      {/* Top bar: brand logo (left) + language switcher (right) */}
+      <header className="absolute top-0 inset-x-0 z-30 flex items-center justify-between p-4 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <Image
+            src="/logo.png"
+            alt="PhotoMatchDestiny"
+            width={48}
+            height={48}
+            priority
+            className="h-10 w-10 sm:h-12 sm:w-12 object-contain drop-shadow-sm"
+          />
+          <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-ink">
+            PhotoMatchDestiny
+          </span>
         </div>
+        <LanguageSwitcher />
+      </header>
 
-        {/* Main Content - Two Column Layout */}
-        <div className="relative z-10 container mx-auto max-w-7xl px-6 py-12 lg:py-20">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+      {/* Hero Section — one full-bleed film: couple on the right, text floats on the left */}
+      <div className="relative min-h-screen overflow-hidden bg-ivory">
+        {/* The single wide video fills the whole hero; analysis overlay rides over the couple */}
+        <HeroShowcase />
 
-            {/* Left Column - Content */}
-            <div className="space-y-8 text-center lg:text-left order-2 lg:order-1">
-              {/* Top Tagline */}
-              <div>
-                <p className="text-pink-500 font-semibold tracking-[0.3em] text-xs sm:text-sm animate-pulse inline-flex items-center gap-2">
-                  <Heart className="inline w-3 h-3" fill="currentColor" />
+        {/* Subtle gold aura — one soft radial, no clutter */}
+        <div
+          className="absolute inset-0 z-[1] pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(60% 50% at 70% 30%, rgba(176,138,70,0.08), transparent 70%)',
+          }}
+        />
+
+        {/* Content layer — text column on the left */}
+        <div className="relative z-10 flex min-h-screen items-center">
+          <div className="mx-auto w-full max-w-7xl px-6 sm:px-8 py-24 lg:py-20">
+            <div className="max-w-2xl space-y-8 text-center lg:text-left [text-shadow:_0_1px_18px_rgba(247,244,238,0.85)]">
+              {/* Eyebrow tagline */}
+              <div className="flex items-center justify-center lg:justify-start gap-3">
+                <span className="h-px w-8 bg-gold/50" />
+                <p className="text-gold font-medium tracking-[0.35em] text-[11px] sm:text-xs uppercase">
                   {t('home.tagline')}
-                  <Heart className="inline w-3 h-3" fill="currentColor" />
                 </p>
               </div>
 
-              {/* Main Logo with Heart */}
-              <div className="relative">
-                {/* Decorative Heart SVG Behind */}
-                <svg
-                  className="absolute left-1/2 lg:left-1/4 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md h-32 -z-10 opacity-10"
-                  viewBox="0 0 400 200"
-                >
-                  <path
-                    d="M200,50 C200,20 220,10 240,10 C270,10 280,30 280,50 C280,90 200,140 200,140 C200,140 120,90 120,50 C120,30 130,10 160,10 C180,10 200,20 200,50 Z"
-                    fill="none"
-                    stroke="#ec4899"
-                    strokeWidth="3"
-                    className="animate-pulse"
-                  />
-                </svg>
-
-                <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-                  <span className="text-gray-900">Photo</span>
-                  <span className="text-pink-500 relative inline-block">
-                    Match
-                    <Heart
-                      className="absolute -top-4 lg:-top-6 left-1/2 -translate-x-1/2 w-8 h-8 lg:w-10 lg:h-10 text-pink-400 animate-pulse"
-                      fill="currentColor"
-                    />
-                  </span>
-                  <span className="text-gray-900">Destiny</span>
+              {/* Wordmark */}
+              <div>
+                <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.05]">
+                  <span className="text-ink">Photo</span>
+                  <span className="text-gold">Match</span>
+                  <span className="text-ink">Destiny</span>
                 </h1>
-
-                {/* Decorative underline */}
-                <div className="flex justify-center lg:justify-start mt-4">
-                  <svg className="w-48 h-6" viewBox="0 0 200 20">
-                    <path
-                      d="M10,10 Q100,15 190,10"
-                      fill="none"
-                      stroke="#ec4899"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="100" cy="12" r="2.5" fill="#ec4899">
-                      <animate attributeName="r" values="2.5;4;2.5" dur="2s" repeatCount="indefinite" />
-                    </circle>
-                  </svg>
+                <div className="mt-5 flex justify-center lg:justify-start">
+                  <span className="h-px w-20 bg-gradient-to-r from-gold to-transparent" />
                 </div>
               </div>
 
               {/* Taglines */}
-              <div className="space-y-3">
-                <p className="text-xl sm:text-2xl lg:text-3xl font-medium text-gray-800">
+              <div className="space-y-2">
+                <p className="font-display text-2xl sm:text-3xl lg:text-4xl text-ink leading-snug">
                   {t('home.heroLine1')}
                 </p>
-                <div className="relative inline-block">
-                  <p className="text-lg sm:text-xl lg:text-2xl text-pink-500 font-medium">
-                    {t('home.heroLine2')}
-                  </p>
-                  {/* Heart curve decoration */}
-                  <svg className="hidden lg:block absolute -right-14 top-0 w-14 h-14" viewBox="0 0 50 50">
-                    <path
-                      d="M10,25 Q25,15 40,25"
-                      fill="none"
-                      stroke="#ec4899"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M35,20 L40,25 L35,30 M40,25 C42,27 45,27 47,25 C49,23 49,20 47,18 C45,16 42,16 40,18"
-                      fill="none"
-                      stroke="#ec4899"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                </div>
+                <p className="font-display italic text-xl sm:text-2xl lg:text-3xl text-gold">
+                  {t('home.heroLine2')}
+                </p>
               </div>
 
               {/* CTA Button */}
-              <div className="pt-4">
+              <div className="pt-2">
                 <button
                   onClick={() => {
                     document.getElementById('upload-section')?.scrollIntoView({
@@ -264,17 +195,15 @@ export default function HomePage() {
                       block: 'start'
                     });
                   }}
-                  className="group relative inline-flex items-center gap-3 px-8 lg:px-10 py-4 lg:py-5 rounded-full
-                           bg-gradient-to-r from-pink-400 via-pink-500 to-pink-600
-                           text-white text-lg lg:text-xl font-semibold
-                           shadow-2xl shadow-pink-500/50
-                           hover:shadow-pink-500/70 hover:scale-105
-                           transition-all duration-300
-                           animate-gentle-pulse"
+                  className="group inline-flex items-center gap-3 px-9 lg:px-10 py-4 lg:py-[18px] rounded-full
+                           bg-ink text-[#f6ead0] text-base lg:text-lg font-medium tracking-wide
+                           shadow-[0_14px_40px_-12px_rgba(33,28,22,0.55)]
+                           hover:bg-[#2c261e] hover:shadow-[0_18px_48px_-12px_rgba(33,28,22,0.6)]
+                           transition-all duration-300"
                 >
-                  <Heart className="w-5 h-5 lg:w-6 lg:h-6 animate-heartbeat" fill="currentColor" />
+                  <Sparkles className="w-5 h-5 text-gold-soft" />
                   <span>{t('home.cta')}</span>
-                  <Sparkles className="w-5 h-5 lg:w-6 lg:h-6 group-hover:rotate-12 transition-transform" />
+                  <ArrowRight className="w-5 h-5 text-gold-soft group-hover:translate-x-1 transition-transform" />
                 </button>
               </div>
 
@@ -283,44 +212,41 @@ export default function HomePage() {
 
               {/* Bottom Icons */}
               <div className="flex items-center justify-center lg:justify-start gap-8 lg:gap-12 pt-6">
-                <div className="flex flex-col items-center gap-2 hover:scale-110 transition-transform cursor-pointer">
-                  <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-pink-100 flex items-center justify-center border-2 border-pink-200 shadow-md">
-                    <svg className="w-6 h-6 lg:w-7 lg:h-7 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <div className="flex flex-col items-center gap-2 hover:-translate-y-0.5 transition-transform">
+                  <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-white flex items-center justify-center border border-gold/30 shadow-sm">
+                    <svg className="w-6 h-6 lg:w-7 lg:h-7 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                       <circle cx="8.5" cy="8.5" r="1.5"/>
                       <polyline points="21 15 16 10 5 21"/>
                     </svg>
                   </div>
-                  <span className="text-xs lg:text-sm font-medium text-gray-700">{t('home.badgeUpload')}</span>
+                  <span className="text-xs lg:text-sm font-medium text-ink-soft">{t('home.badgeUpload')}</span>
                 </div>
 
-                <div className="flex flex-col items-center gap-2 hover:scale-110 transition-transform cursor-pointer">
-                  <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-pink-100 flex items-center justify-center border-2 border-pink-200 shadow-md">
-                    <Heart className="w-6 h-6 lg:w-7 lg:h-7 text-pink-500" fill="currentColor" />
+                <div className="flex flex-col items-center gap-2 hover:-translate-y-0.5 transition-transform">
+                  <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-white flex items-center justify-center border border-gold/30 shadow-sm">
+                    <Sparkles className="w-6 h-6 lg:w-7 lg:h-7 text-gold" />
                   </div>
-                  <span className="text-xs lg:text-sm font-medium text-gray-700">{t('home.badgeMatch')}</span>
+                  <span className="text-xs lg:text-sm font-medium text-ink-soft">{t('home.badgeMatch')}</span>
                 </div>
 
-                <div className="flex flex-col items-center gap-2 hover:scale-110 transition-transform cursor-pointer">
-                  <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-pink-100 flex items-center justify-center border-2 border-pink-200 shadow-md">
-                    <Star className="w-6 h-6 lg:w-7 lg:h-7 text-pink-500" fill="currentColor" />
+                <div className="flex flex-col items-center gap-2 hover:-translate-y-0.5 transition-transform">
+                  <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-white flex items-center justify-center border border-gold/30 shadow-sm">
+                    <Star className="w-6 h-6 lg:w-7 lg:h-7 text-gold" fill="currentColor" />
                   </div>
-                  <span className="text-xs lg:text-sm font-medium text-gray-700">{t('home.badgeDestiny')}</span>
+                  <span className="text-xs lg:text-sm font-medium text-ink-soft">{t('home.badgeDestiny')}</span>
                 </div>
               </div>
             </div>
-
-            {/* Right Column - Dynamic showcase (3 couples + live analysis cards) */}
-            <HeroShowcase />
           </div>
         </div>
 
-        {/* Scroll Indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
-          <div className="flex flex-col items-center gap-2 text-gray-600">
-            <span className="text-sm font-medium">{t('home.scrollHint')}</span>
+        {/* Scroll Indicator (desktop only — avoids overlapping stacked mobile content) */}
+        <div className="hidden lg:block absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
+          <div className="flex flex-col items-center gap-2 text-ink-soft">
+            <span className="text-xs font-medium tracking-widest uppercase">{t('home.scrollHint')}</span>
             <svg className="w-6 h-10" viewBox="0 0 24 40">
-              <rect x="8" y="5" width="8" height="30" rx="4" fill="none" stroke="currentColor" strokeWidth="2"/>
+              <rect x="8" y="5" width="8" height="30" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6"/>
               <circle cx="12" cy="12" r="2" fill="currentColor">
                 <animate attributeName="cy" values="12;25;12" dur="2s" repeatCount="indefinite" />
               </circle>
@@ -333,10 +259,10 @@ export default function HomePage() {
       <div id="upload-section" className="gradient-warm py-20">
         <div className="container mx-auto max-w-5xl px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.startTitle')}
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
               {t('home.startSubtitle')}
             </p>
           </div>
@@ -371,26 +297,30 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="btn-airbnb-primary min-w-[240px] h-[56px] shadow-lg hover:shadow-xl disabled:shadow-none"
+                className="inline-flex items-center justify-center min-w-[240px] h-[56px] rounded-full
+                         bg-ink text-[#f6ead0] text-base font-medium tracking-wide
+                         shadow-[0_14px_40px_-12px_rgba(33,28,22,0.55)]
+                         hover:bg-[#2c261e] transition-colors duration-200
+                         disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
               >
                 {isSubmitting ? (
                   <div className="flex items-center gap-3">
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#f6ead0] border-t-transparent"></div>
                     <span>{t('home.analyzing')}</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
-                    <Sparkles className="h-5 w-5" />
+                    <Sparkles className="h-5 w-5 text-gold-soft" />
                     <span>{t('home.startAnalysis')}</span>
                   </div>
                 )}
               </button>
 
               {isSubmitting && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground min-h-[20px] transition-opacity">
+                <div className="flex items-center gap-2 text-sm text-ink-soft min-h-[20px] transition-opacity">
                   <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pink-400 opacity-75"></span>
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-pink-500"></span>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold-soft opacity-75"></span>
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-gold"></span>
                   </span>
                   <span key={loadingStep} className="animate-fade-in">{LOADING_STEPS[loadingStep]}</span>
                 </div>
@@ -401,13 +331,13 @@ export default function HomePage() {
       </div>
 
       {/* Example Analysis Section */}
-      <div className="bg-gradient-to-br from-primary/5 via-white/80 to-primary/10 py-20">
+      <div className="bg-ivory-deep py-20">
         <div className="container mx-auto max-w-6xl px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.exampleTitle')}
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
               {t('home.exampleSubtitle')}
             </p>
           </div>
@@ -430,18 +360,18 @@ export default function HomePage() {
             <div className="space-y-6">
               <div className="card-airbnb p-6">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 className="h-6 w-6 text-primary" />
+                  <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
+                    <CheckCircle2 className="h-6 w-6 text-gold" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-lg font-semibold text-foreground">{t('home.exampleOverall')}</h4>
-                      <span className="text-2xl font-bold text-primary">87%</span>
+                      <h4 className="text-lg font-semibold text-ink">{t('home.exampleOverall')}</h4>
+                      <span className="font-display text-2xl font-bold text-gold">87%</span>
                     </div>
-                    <div className="w-full bg-muted/30 rounded-full h-3 mb-3">
-                      <div className="bg-gradient-to-r from-primary to-primary/70 h-3 rounded-full" style={{width: '87%'}}></div>
+                    <div className="w-full bg-ink/5 rounded-full h-2.5 mb-3">
+                      <div className="bg-gradient-to-r from-gold to-gold-soft h-2.5 rounded-full" style={{width: '87%'}}></div>
                     </div>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-ink-soft">
                       {t('home.exampleOverallDesc')}
                     </p>
                   </div>
@@ -451,55 +381,55 @@ export default function HomePage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="card-airbnb p-5">
                   <div className="flex items-center gap-2 mb-2">
-                    <Eye className="h-5 w-5 text-primary" />
-                    <h5 className="font-semibold text-foreground">{t('home.exampleAppearance')}</h5>
+                    <Eye className="h-5 w-5 text-gold" />
+                    <h5 className="font-semibold text-ink">{t('home.exampleAppearance')}</h5>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-primary">92</span>
-                    <span className="text-sm text-muted-foreground">/100</span>
+                    <span className="font-display text-3xl font-bold text-gold">92</span>
+                    <span className="text-sm text-ink-soft">/100</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">{t('home.exampleAppearanceDesc')}</p>
+                  <p className="text-xs text-ink-soft mt-2">{t('home.exampleAppearanceDesc')}</p>
                 </div>
 
                 <div className="card-airbnb p-5">
                   <div className="flex items-center gap-2 mb-2">
-                    <Brain className="h-5 w-5 text-primary" />
-                    <h5 className="font-semibold text-foreground">{t('home.examplePersonality')}</h5>
+                    <Brain className="h-5 w-5 text-gold" />
+                    <h5 className="font-semibold text-ink">{t('home.examplePersonality')}</h5>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-primary">85</span>
-                    <span className="text-sm text-muted-foreground">/100</span>
+                    <span className="font-display text-3xl font-bold text-gold">85</span>
+                    <span className="text-sm text-ink-soft">/100</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">{t('home.examplePersonalityDesc')}</p>
+                  <p className="text-xs text-ink-soft mt-2">{t('home.examplePersonalityDesc')}</p>
                 </div>
 
                 <div className="card-airbnb p-5">
                   <div className="flex items-center gap-2 mb-2">
-                    <Heart className="h-5 w-5 text-primary" fill="currentColor" />
-                    <h5 className="font-semibold text-foreground">{t('home.exampleIntimacy')}</h5>
+                    <Heart className="h-5 w-5 text-gold" fill="currentColor" />
+                    <h5 className="font-semibold text-ink">{t('home.exampleIntimacy')}</h5>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-primary">90</span>
-                    <span className="text-sm text-muted-foreground">/100</span>
+                    <span className="font-display text-3xl font-bold text-gold">90</span>
+                    <span className="text-sm text-ink-soft">/100</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">{t('home.exampleIntimacyDesc')}</p>
+                  <p className="text-xs text-ink-soft mt-2">{t('home.exampleIntimacyDesc')}</p>
                 </div>
 
                 <div className="card-airbnb p-5">
                   <div className="flex items-center gap-2 mb-2">
-                    <Star className="h-5 w-5 text-primary" />
-                    <h5 className="font-semibold text-foreground">{t('home.exampleBazi')}</h5>
+                    <Star className="h-5 w-5 text-gold" />
+                    <h5 className="font-semibold text-ink">{t('home.exampleBazi')}</h5>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-primary">82</span>
-                    <span className="text-sm text-muted-foreground">/100</span>
+                    <span className="font-display text-3xl font-bold text-gold">82</span>
+                    <span className="text-sm text-ink-soft">/100</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">{t('home.exampleBaziDesc')}</p>
+                  <p className="text-xs text-ink-soft mt-2">{t('home.exampleBaziDesc')}</p>
                 </div>
               </div>
 
-              <div className="card-airbnb p-5 bg-primary/5 border-primary/20">
-                <p className="text-sm text-foreground/80 italic">
+              <div className="card-airbnb p-5 bg-gold/5 border border-gold/20">
+                <p className="font-display text-base text-ink/80 italic leading-relaxed">
                   {t('home.exampleQuote')}
                 </p>
               </div>
@@ -509,13 +439,13 @@ export default function HomePage() {
       </div>
 
       {/* How It Works Section */}
-      <div className="bg-white/60 backdrop-blur-sm py-20">
+      <div className="bg-white/70 py-20">
         <div className="container mx-auto max-w-6xl px-4">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.howTitle')}
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
               {t('home.howSubtitle')}
             </p>
           </div>
@@ -523,33 +453,33 @@ export default function HomePage() {
           <div className="grid md:grid-cols-3 gap-8">
             {/* Step 1 */}
             <div className="card-airbnb p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-                <Eye className="h-8 w-8 text-primary" />
+              <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
+                <Eye className="h-8 w-8 text-gold" />
               </div>
-              <h3 className="text-xl font-semibold text-foreground mb-3">{t('home.howStep1Title')}</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-xl font-semibold text-ink mb-3">{t('home.howStep1Title')}</h3>
+              <p className="text-ink-soft leading-relaxed">
                 {t('home.howStep1Desc')}
               </p>
             </div>
 
             {/* Step 2 */}
             <div className="card-airbnb p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-                <Star className="h-8 w-8 text-primary" />
+              <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
+                <Star className="h-8 w-8 text-gold" />
               </div>
-              <h3 className="text-xl font-semibold text-foreground mb-3">{t('home.howStep2Title')}</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-xl font-semibold text-ink mb-3">{t('home.howStep2Title')}</h3>
+              <p className="text-ink-soft leading-relaxed">
                 {t('home.howStep2Desc')}
               </p>
             </div>
 
             {/* Step 3 */}
             <div className="card-airbnb p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-                <FileText className="h-8 w-8 text-primary" />
+              <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
+                <FileText className="h-8 w-8 text-gold" />
               </div>
-              <h3 className="text-xl font-semibold text-foreground mb-3">{t('home.howStep3Title')}</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-xl font-semibold text-ink mb-3">{t('home.howStep3Title')}</h3>
+              <p className="text-ink-soft leading-relaxed">
                 {t('home.howStep3Desc')}
               </p>
             </div>
@@ -561,10 +491,10 @@ export default function HomePage() {
       <div className="py-20">
         <div className="container mx-auto max-w-6xl px-4">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.featuresTitle')}
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
               {t('home.featuresSubtitle')}
             </p>
           </div>
@@ -573,16 +503,16 @@ export default function HomePage() {
             {/* AI Photo Analysis */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Brain className="h-6 w-6 text-primary" />
+                <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
+                  <Brain className="h-6 w-6 text-gold" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3">{t('home.featureAiTitle')}</h3>
-                  <ul className="space-y-2 text-muted-foreground">
+                  <h3 className="text-xl font-semibold text-ink mb-3">{t('home.featureAiTitle')}</h3>
+                  <ul className="space-y-2 text-ink-soft">
                     {messages.home.featureAiItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span><strong>{item.label}</strong> {item.desc}</span>
+                        <span className="text-gold mt-1">•</span>
+                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
                       </li>
                     ))}
                   </ul>
@@ -593,16 +523,16 @@ export default function HomePage() {
             {/* Face Reading */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Users className="h-6 w-6 text-primary" />
+                <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
+                  <Users className="h-6 w-6 text-gold" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3">{t('home.featureFaceTitle')}</h3>
-                  <ul className="space-y-2 text-muted-foreground">
+                  <h3 className="text-xl font-semibold text-ink mb-3">{t('home.featureFaceTitle')}</h3>
+                  <ul className="space-y-2 text-ink-soft">
                     {messages.home.featureFaceItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span><strong>{item.label}</strong> {item.desc}</span>
+                        <span className="text-gold mt-1">•</span>
+                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
                       </li>
                     ))}
                   </ul>
@@ -613,16 +543,16 @@ export default function HomePage() {
             {/* BaZi Astrology */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Zap className="h-6 w-6 text-primary" />
+                <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
+                  <Zap className="h-6 w-6 text-gold" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3">{t('home.featureBaziTitle')}</h3>
-                  <ul className="space-y-2 text-muted-foreground">
+                  <h3 className="text-xl font-semibold text-ink mb-3">{t('home.featureBaziTitle')}</h3>
+                  <ul className="space-y-2 text-ink-soft">
                     {messages.home.featureBaziItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span><strong>{item.label}</strong> {item.desc}</span>
+                        <span className="text-gold mt-1">•</span>
+                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
                       </li>
                     ))}
                   </ul>
@@ -633,16 +563,16 @@ export default function HomePage() {
             {/* PDF Report */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <FileText className="h-6 w-6 text-primary" />
+                <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
+                  <FileText className="h-6 w-6 text-gold" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3">{t('home.featurePdfTitle')}</h3>
-                  <ul className="space-y-2 text-muted-foreground">
+                  <h3 className="text-xl font-semibold text-ink mb-3">{t('home.featurePdfTitle')}</h3>
+                  <ul className="space-y-2 text-ink-soft">
                     {messages.home.featurePdfItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span><strong>{item.label}</strong> {item.desc}</span>
+                        <span className="text-gold mt-1">•</span>
+                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
                       </li>
                     ))}
                   </ul>
@@ -654,27 +584,27 @@ export default function HomePage() {
       </div>
 
       {/* Privacy & Security */}
-      <div className="bg-white/60 backdrop-blur-sm py-20">
+      <div className="bg-white/70 py-20">
         <div className="container mx-auto max-w-4xl px-4">
           <div className="text-center mb-12">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-              <Shield className="h-8 w-8 text-primary" />
+            <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
+              <Shield className="h-8 w-8 text-gold" />
             </div>
-            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.privacyTitle')}
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
               {t('home.privacySubtitle')}
             </p>
           </div>
 
           <div className="card-airbnb p-10">
-            <div className="space-y-6 text-muted-foreground">
+            <div className="space-y-6 text-ink-soft">
               {messages.home.privacyItems.map((item, i) => (
                 <div key={i} className="flex items-start gap-4">
-                  <Lock className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
+                  <Lock className="h-6 w-6 text-gold flex-shrink-0 mt-1" />
                   <div>
-                    <h4 className="text-lg font-semibold text-foreground mb-2">{item.title}</h4>
+                    <h4 className="text-lg font-semibold text-ink mb-2">{item.title}</h4>
                     <p className="leading-relaxed">{item.desc}</p>
                   </div>
                 </div>
@@ -687,12 +617,12 @@ export default function HomePage() {
       {/* Disclaimer */}
       <div className="py-16">
         <div className="container mx-auto max-w-4xl px-4">
-          <div className="rounded-2xl bg-white/60 backdrop-blur-sm p-8 text-center">
-            <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
-              <strong className="font-semibold text-foreground">{t('home.disclaimerLabel')}</strong>
+          <div className="rounded-2xl bg-white/70 p-8 text-center">
+            <p className="text-sm text-ink-soft mb-3 leading-relaxed">
+              <strong className="font-semibold text-ink">{t('home.disclaimerLabel')}</strong>
               {t('home.disclaimerBody')}
             </p>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-sm text-ink-soft leading-relaxed">
               {t('home.disclaimerExtra')}
             </p>
           </div>

@@ -25,7 +25,7 @@ export const zh: Messages = {
     heroLine2: '遇见你的命中注定。',
     cta: '测测你们的缘分',
     badgeUpload: '上传照片',
-    badgeMatch: 'AI 匹配',
+    badgeMatch: '匹配分析',
     badgeDestiny: '寻找命运',
     heroAlt: '甜蜜相爱的情侣',
     scrollHint: '了解更多',
