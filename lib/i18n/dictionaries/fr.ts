@@ -17,9 +17,55 @@ export const fr: Messages = {
     share: 'Partager',
     download: 'Télécharger le rapport',
     generating: 'Génération…',
+    solo: 'Mon destin',
+    couple: 'Compatibilité',
+  },
+
+  solo: {
+    formTitle: 'Créez votre dossier du destin',
+    formSubtitle: 'Une photo et votre date de naissance : le reste appartient au destin.',
+    photoLabel: 'Votre photo',
+    photoHint:
+      'Un portrait de face bien net est idéal. Utilisé uniquement pour la lecture du visage, jamais pour générer le portrait.',
+    photoPick: 'Choisir une photo',
+    birthDate: 'Date de naissance',
+    birthTime: 'Heure de naissance (facultatif)',
+    partnerGender: 'Je veux voir',
+    genderMale: 'Lui',
+    genderFemale: 'Elle',
+    vibeLabel: 'Aura préférée (facultatif)',
+    vibeArtistic: 'Calme et artistique',
+    vibeSporty: 'Solaire et sportif',
+    vibeMature: 'Posé et mature',
+    vibePolished: 'Élégant et ambitieux',
+    comingSoon:
+      'La lecture individuelle arrive bientôt. En attendant, découvrez votre compatibilité.',
+    submit: 'Ouvrir mon dossier du destin',
   },
 
   home: {
+    dual: {
+      eyebrow: 'DESTINY ARCHIVE',
+      headline: 'Découvrez ce que le destin vous réserve.',
+      subheadline:
+        "Une photo, une date de naissance : l'IA esquisse la personne que le destin vous destine.",
+      soloEyebrow: 'Ⅰ · En solo',
+      soloTitle: 'Mon âme sœur',
+      soloDescription: 'Quel visage, où et quand vous vous rencontrerez.',
+      soloCta: 'Ouvrir mon dossier du destin',
+      soloImageAlt: 'Portrait dans un cadre en arche',
+      coupleEyebrow: 'Ⅱ · À deux',
+      coupleTitle: "Sommes-nous faits l'un pour l'autre ?",
+      coupleDescription:
+        'Ajoutez une photo de couple ou deux portraits pour mesurer votre compatibilité.',
+      coupleCta: 'Tester notre lien',
+      coupleImageAlt: 'Un couple amoureux',
+      sectionTitle: 'Commencez votre aventure',
+      sectionSubtitle:
+        'Deux portes du destin : l’une vers la personne qui vous est destinée, l’autre pour mesurer le lien qui vous unit déjà.',
+      trustCount: '{count} dossiers du destin ouverts',
+      disclaimer: 'Lectures assistées par IA, à titre de divertissement.',
+    },
     tagline: 'LÀ OÙ LES PHOTOS RENCONTRENT LE DESTIN',
     heroLine1: 'Une photo. Un million de possibilités.',
     heroLine2: 'Trouvez votre destin.',

@@ -26,6 +26,8 @@ export const EMPTY_PHOTO_SELECTION: PhotoSelection = {
 interface PhotoUploadProps {
   onChange: (selection: PhotoSelection) => void;
   error?: string;
+  /** 单人门：一张单人照，固定用单人照文案 */
+  single?: boolean;
 }
 
 type SlotKey = 'couple' | 'p1' | 'p2';
@@ -52,7 +54,7 @@ function readAsDataURL(file: File): Promise<string> {
   });
 }
 
-export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
+export function PhotoUpload({ onChange, error, single = false }: PhotoUploadProps) {
   const { t } = useI18n();
   const [state, setState] = useState<UploadState>({
     mode: 'couple',
@@ -133,14 +135,14 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
       if (files.length === 0) return;
       // Two files dropped onto the couple uploader → auto-switch to portraits
       // mode and fill both slots.
-      if (slot === 'couple' && files.length >= 2) {
+      if (!single && slot === 'couple' && files.length >= 2) {
         setState((s) => ({ ...s, mode: 'portraits' }));
         await Promise.all([fillSlot('p1', files[0]), fillSlot('p2', files[1])]);
         return;
       }
       await fillSlot(slot, files[0]);
     },
-    [fillSlot]
+    [fillSlot, single]
   );
 
   const clearSlot = useCallback((slot: SlotKey) => {
@@ -186,13 +188,12 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
 
     return (
       <div
-        className={`relative overflow-hidden rounded-2xl transition-all border-2 ${
-          isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border'
-        } ${error ? 'border-red-500' : ''}`}
+        className={`relative overflow-hidden rounded-xl border-2 border-dashed transition-all ${
+          isDragging ? 'border-gold bg-gold/10' : 'border-ink/15 bg-ivory/60 hover:border-gold/50'
+        } ${error ? 'border-red-400' : ''}`}
       >
         {slotState.preview ? (
-          // Preview area - Airbnb style
-          <div className={`relative w-full bg-muted/30 ${options.aspect}`}>
+          <div className={`relative w-full bg-ivory-deep/40 ${options.aspect}`}>
             <Image
               src={slotState.preview}
               alt="Preview"
@@ -202,36 +203,32 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
             <button
               type="button"
               onClick={() => clearSlot(slot)}
-              className="absolute right-4 top-4 rounded-full bg-white/90 p-3 text-foreground shadow-lg
+              className="absolute right-4 top-4 rounded-full bg-white/90 p-3 text-ink shadow-lg
                          hover:bg-white hover:scale-110 transition-all duration-200"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         ) : (
-          // Upload area - Airbnb style
           <div
             {...dropHandlers(slot)}
-            className={`flex ${options.minHeight} cursor-pointer flex-col items-center justify-center gap-4 sm:gap-6 p-6 sm:p-12 text-center
-                       hover:bg-muted/20 transition-colors duration-200`}
+            className={`flex ${options.minHeight} cursor-pointer flex-col items-center justify-center gap-3 p-6 text-center sm:gap-4 sm:p-8`}
           >
-            <div className="rounded-full bg-primary/10 p-4 sm:p-6 transition-transform duration-200 hover:scale-110">
+            <div className="rounded-full bg-gold/10 p-3 sm:p-4 transition-transform duration-200 hover:scale-110">
               {isBusy ? (
-                <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 text-primary animate-spin" />
+                <Loader2 className="h-7 w-7 animate-spin text-gold" />
               ) : isDragging ? (
-                <Upload className="h-8 w-8 sm:h-10 sm:w-10 text-primary animate-bounce" />
+                <Upload className="h-7 w-7 animate-bounce text-gold" />
               ) : (
-                <ImageIcon className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
+                <ImageIcon className="h-7 w-7 text-gold" />
               )}
             </div>
 
             <div>
               {!isCouple && options.title && (
-                <p className="text-base font-semibold text-foreground mb-1">
-                  {options.title}
-                </p>
+                <p className="mb-1 text-sm font-semibold text-ink">{options.title}</p>
               )}
-              <p className={`${isCouple ? 'text-xl' : 'text-base'} font-medium text-foreground mb-2`}>
+              <p className={`${isCouple ? 'text-base' : 'text-sm'} font-medium text-ink mb-1`}>
                 {isBusy
                   ? t('photoUpload.optimizing')
                   : isDragging
@@ -242,24 +239,18 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
               </p>
               {isCouple ? (
                 <>
-                  <p className="text-base text-muted-foreground">
-                    {t('photoUpload.orClick')}
-                  </p>
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    {t('photoUpload.formats')}
-                  </p>
+                  <p className="text-sm text-ink-soft">{t('photoUpload.orClick')}</p>
+                  <p className="mt-2 text-xs text-ink-soft">{t('photoUpload.formats')}</p>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t('photoUpload.slotHint')}
-                </p>
+                <p className="text-xs text-ink-soft">{t('photoUpload.slotHint')}</p>
               )}
             </div>
 
             <input
               type="file"
               accept="image/*"
-              multiple={isCouple}
+              multiple={isCouple && !single}
               onChange={inputChange(slot)}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
@@ -269,26 +260,30 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
     );
   };
 
+  const modeLabel = single
+    ? t('solo.photoLabel')
+    : state.mode === 'couple'
+      ? t('photoUpload.title')
+      : t('photoUpload.titlePortraits');
+  const modeHint = single
+    ? t('solo.photoHint')
+    : state.mode === 'couple'
+      ? t('photoUpload.subtitle')
+      : t('photoUpload.subtitlePortraits');
+
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-lg font-medium text-foreground mb-2">
-          {state.mode === 'couple'
-            ? t('photoUpload.title')
-            : t('photoUpload.titlePortraits')}{' '}
-          <span className="text-primary">*</span>
-        </label>
-        <p className="text-sm text-muted-foreground">
-          {state.mode === 'couple'
-            ? t('photoUpload.subtitle')
-            : t('photoUpload.subtitlePortraits')}
-        </p>
+        <h3 className="mb-1 text-base font-semibold text-ink">
+          {modeLabel} <span className="text-gold">*</span>
+        </h3>
+        <p className="text-xs leading-relaxed text-ink-soft">{modeHint}</p>
       </div>
 
-      {state.mode === 'couple' ? (
+      {single || state.mode === 'couple' ? (
         renderSlot('couple', {
           aspect: 'aspect-video',
-          minHeight: 'min-h-[280px]',
+          minHeight: 'min-h-[200px]',
           imageFit: 'object-contain',
         })
       ) : (
@@ -297,51 +292,47 @@ export function PhotoUpload({ onChange, error }: PhotoUploadProps) {
             {renderSlot('p1', {
               title: t('photoUpload.slot1'),
               aspect: 'aspect-square',
-              minHeight: 'min-h-[220px] sm:min-h-[260px]',
+              minHeight: 'min-h-[180px] sm:min-h-[220px]',
               imageFit: 'object-cover',
             })}
             {renderSlot('p2', {
               title: t('photoUpload.slot2'),
               aspect: 'aspect-square',
-              minHeight: 'min-h-[220px] sm:min-h-[260px]',
+              minHeight: 'min-h-[180px] sm:min-h-[220px]',
               imageFit: 'object-cover',
             })}
           </div>
-          <p className="text-center text-xs text-muted-foreground">
-            {t('photoUpload.formatsPortraits')}
-          </p>
+          <p className="text-center text-xs text-ink-soft">{t('photoUpload.formatsPortraits')}</p>
         </>
       )}
 
       {/* Mode switch: progressive disclosure of the two-portrait alternative */}
-      <div className="text-center">
-        {state.mode === 'couple' ? (
-          <button
-            type="button"
-            onClick={() => setState((s) => ({ ...s, mode: 'portraits' }))}
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            {t('photoUpload.switchToPortraits')} →
-          </button>
-        ) : (
-          <>
-            <p className="text-xs text-muted-foreground mb-1">
-              {t('photoUpload.portraitsNote')}
-            </p>
+      {!single && (
+        <div className="text-center">
+          {state.mode === 'couple' ? (
             <button
               type="button"
-              onClick={() => setState((s) => ({ ...s, mode: 'couple' }))}
-              className="text-sm font-medium text-primary hover:underline"
+              onClick={() => setState((s) => ({ ...s, mode: 'portraits' }))}
+              className="text-sm font-medium text-gold hover:underline"
             >
-              {t('photoUpload.switchToCouple')}
+              {t('photoUpload.switchToPortraits')} →
             </button>
-          </>
-        )}
-      </div>
-
-      {error && (
-        <p className="text-sm text-red-600 font-medium">{error}</p>
+          ) : (
+            <>
+              <p className="mb-1 text-xs text-ink-soft">{t('photoUpload.portraitsNote')}</p>
+              <button
+                type="button"
+                onClick={() => setState((s) => ({ ...s, mode: 'couple' }))}
+                className="text-sm font-medium text-gold hover:underline"
+              >
+                {t('photoUpload.switchToCouple')}
+              </button>
+            </>
+          )}
+        </div>
       )}
+
+      {error && <p className="text-sm font-medium text-red-600">{error}</p>}
     </div>
   );
 }

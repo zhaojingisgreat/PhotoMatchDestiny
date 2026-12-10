@@ -17,9 +17,55 @@ export const ko: Messages = {
     share: '공유하기',
     download: '리포트 다운로드',
     generating: '생성 중...',
+    solo: '내 운명',
+    couple: '궁합',
+  },
+
+  solo: {
+    formTitle: '운명의 상대 기록 만들기',
+    formSubtitle:
+      '사진 한 장과 생년월일 하나면 충분합니다. 나머지는 운명에 맡기세요.',
+    photoLabel: '당신의 사진',
+    photoHint:
+      '정면 인물 사진이 가장 좋습니다. 관상 분석에만 사용되며 초상 생성에는 쓰이지 않습니다.',
+    photoPick: '사진 선택',
+    birthDate: '생년월일',
+    birthTime: '출생 시간 (선택)',
+    partnerGender: '만나고 싶은 사람',
+    genderMale: '그',
+    genderFemale: '그녀',
+    vibeLabel: '분위기 선호 (선택)',
+    vibeArtistic: '조용하고 문예적인',
+    vibeSporty: '밝고 활동적인',
+    vibeMature: '차분하고 성숙한',
+    vibePolished: '세련된 엘리트',
+    comingSoon:
+      '개인 운명 분석은 곧 공개됩니다. 그동안 두 사람의 궁합을 확인해 보세요.',
+    submit: '내 운명 기록 열기',
   },
 
   home: {
+    dual: {
+      eyebrow: 'DESTINY ARCHIVE',
+      headline: '당신과 그 사람의 인연을 들여다보세요.',
+      subheadline:
+        '사진 한 장과 생년월일 하나로, AI가 당신의 운명적인 상대를 그려냅니다.',
+      soloEyebrow: 'Ⅰ · 나 혼자',
+      soloTitle: '내 운명의 상대',
+      soloDescription: '어떤 사람인지, 어디서, 언제 만나게 될지.',
+      soloCta: '내 운명 기록 열기',
+      soloImageAlt: '아치형 액자에 담긴 운명의 상대 초상',
+      coupleEyebrow: 'Ⅱ · 우리 둘',
+      coupleTitle: '우리 궁합',
+      coupleDescription:
+        '커플 사진 또는 두 사람의 사진으로 종합 궁합을 확인하세요.',
+      coupleCta: '우리 인연 테스트',
+      coupleImageAlt: '다정한 커플',
+      sectionTitle: '인연의 여정을 시작하세요',
+      sectionSubtitle: '운명의 상대를 보는 문, 두 사람의 인연을 재는 문 — 두 개의 문 중에서 선택하세요.',
+      trustCount: '지금까지 {count}개의 운명 기록이 열렸습니다',
+      disclaimer: 'AI 기반의 오락용 해석입니다.',
+    },
     tagline: '사진이 운명을 만나는 곳',
     heroLine1: '사진 한 장. 무한한 가능성.',
     heroLine2: '당신의 운명을 찾아보세요.',

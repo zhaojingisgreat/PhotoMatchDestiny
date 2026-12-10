@@ -38,16 +38,16 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
         aria-label={t('language.label')}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-slate-100"
+        className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-white/70 px-2.5 py-1.5 text-sm font-medium text-ink shadow-sm backdrop-blur-sm transition-colors hover:bg-white sm:px-3 sm:py-2"
       >
-        <Globe className="h-4 w-4" />
-        <span>{LOCALE_LABELS[locale]}</span>
+        <Globe className="h-4 w-4 text-ink-soft" />
+        <span className="hidden sm:inline">{LOCALE_LABELS[locale]}</span>
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-40 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl"
+          className="absolute right-0 z-50 mt-2 w-40 overflow-hidden rounded-2xl border border-ink/10 bg-white py-1 shadow-xl"
         >
           {LOCALES.map((l) => (
             <button
@@ -56,7 +56,7 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
               role="menuitemradio"
               aria-checked={l === locale}
               onClick={() => select(l)}
-              className="flex w-full items-center justify-between px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50"
+              className="flex w-full items-center justify-between px-4 py-2 text-sm text-ink transition-colors hover:bg-ivory-deep"
             >
               <span>{LOCALE_LABELS[l]}</span>
               {l === locale && <Check className="h-4 w-4 text-gold" />}

@@ -17,9 +17,56 @@ export const es: Messages = {
     share: 'Compartir',
     download: 'Descargar informe',
     generating: 'Generando...',
+    solo: 'Mi destino',
+    couple: 'Compatibilidad',
+  },
+
+  solo: {
+    formTitle: 'Crea tu expediente del destino',
+    formSubtitle:
+      'Una foto y tu fecha de nacimiento: lo demás queda en manos del destino.',
+    photoLabel: 'Tu foto',
+    photoHint:
+      'Un retrato frontal claro es lo ideal. Solo se usa para la lectura del rostro, nunca para generar el retrato.',
+    photoPick: 'Elegir una foto',
+    birthDate: 'Fecha de nacimiento',
+    birthTime: 'Hora de nacimiento (opcional)',
+    partnerGender: 'Quiero ver',
+    genderMale: 'A él',
+    genderFemale: 'A ella',
+    vibeLabel: 'Aura preferida (opcional)',
+    vibeArtistic: 'Sereno y artístico',
+    vibeSporty: 'Solar y deportivo',
+    vibeMature: 'Calmado y maduro',
+    vibePolished: 'Elegante y ambicioso',
+    comingSoon:
+      'La lectura individual abre pronto. Mientras tanto, descubre vuestra compatibilidad.',
+    submit: 'Abrir mi expediente del destino',
   },
 
   home: {
+    dual: {
+      eyebrow: 'DESTINY ARCHIVE',
+      headline: 'Descubre lo que el destino te tiene reservado.',
+      subheadline:
+        'Una foto y una fecha de nacimiento: la IA dibuja a la persona que el destino eligió para ti.',
+      soloEyebrow: 'Ⅰ · Para uno',
+      soloTitle: 'Mi persona destinada',
+      soloDescription: 'Cómo será, dónde os encontraréis y cuándo.',
+      soloCta: 'Abrir mi expediente del destino',
+      soloImageAlt: 'Retrato enmarcado en un arco',
+      coupleEyebrow: 'Ⅱ · Para dos',
+      coupleTitle: '¿Hacemos buena pareja?',
+      coupleDescription:
+        'Sube una foto juntos o dos retratos y mide vuestra compatibilidad.',
+      coupleCta: 'Pon a prueba vuestro vínculo',
+      coupleImageAlt: 'Una pareja enamorada',
+      sectionTitle: 'Comienza tu viaje',
+      sectionSubtitle:
+        'Dos puertas del destino: una hacia la persona que el destino eligió para ti, y otra para medir el vínculo que ya comparten.',
+      trustCount: '{count} expedientes del destino abiertos',
+      disclaimer: 'Lecturas con IA, solo para entretenimiento.',
+    },
     tagline: 'DONDE LAS FOTOS SE ENCUENTRAN CON EL DESTINO',
     heroLine1: 'Una foto. Un millón de posibilidades.',
     heroLine2: 'Encuentra tu destino.',

@@ -4,8 +4,6 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useI18n } from '@/lib/i18n/context';
 
 const formSchema = z.object({
@@ -62,31 +60,33 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium text-foreground mb-2">{t('birthForm.title')}</h3>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="mb-1 text-base font-semibold text-ink">
+          {t('birthForm.title')} <span className="text-gold">*</span>
+        </h3>
+        <p className="text-xs leading-relaxed text-ink-soft">
           {t('birthForm.subtitle')}
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Person 1 - Airbnb style */}
-        <div className="rounded-2xl border-2 border-border p-6 sm:p-8 hover:border-primary/30 transition-colors duration-200">
-          <div className="space-y-6">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="h-2 w-2 rounded-full bg-primary"></div>
-              <h4 className="text-base font-semibold text-primary">{t('birthForm.person1')}</h4>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* Person 1 */}
+        <div className="rounded-xl border-2 border-ink/10 bg-ivory/60 p-5 transition-colors duration-200 hover:border-gold/30 sm:p-6">
+          <div className="space-y-5">
+            <div className="mb-2 flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-gold"></div>
+              <h4 className="text-sm font-semibold text-gold">{t('birthForm.person1')}</h4>
             </div>
 
             <div className="space-y-3">
-              <Label htmlFor="person1BirthDate" className="text-sm font-medium text-foreground">
-                {t('birthForm.birthDate')} <span className="text-primary">*</span>
-              </Label>
-              <Input
+              <label htmlFor="person1BirthDate" className="text-sm font-medium text-ink">
+                {t('birthForm.birthDate')} <span className="text-gold">*</span>
+              </label>
+              <input
                 id="person1BirthDate"
                 type="date"
                 max={new Date().toISOString().split('T')[0]}
                 {...register('person1BirthDate')}
-                className={`input-airbnb ${errors.person1BirthDate ? 'border-red-500' : ''}`}
+                className={`input-airbnb w-full ${errors.person1BirthDate ? 'border-red-400' : ''}`}
               />
               {errors.person1BirthDate && (
                 <p className="text-sm text-red-600 font-medium">
@@ -96,9 +96,9 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
             </div>
 
             <div className="space-y-3">
-              <Label htmlFor="person1BirthTime" className="text-sm font-medium text-foreground">
-                {t('birthForm.birthTime')} <span className="text-muted-foreground">{t('birthForm.birthTimeHint')}</span>
-              </Label>
+              <label htmlFor="person1BirthTime" className="text-sm font-medium text-ink">
+                {t('birthForm.birthTime')} <span className="text-xs text-ink-soft">{t('birthForm.birthTimeHint')}</span>
+              </label>
               <select
                 id="person1BirthTime"
                 {...register('person1BirthTime')}
@@ -113,24 +113,24 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
           </div>
         </div>
 
-        {/* Person 2 - Airbnb style */}
-        <div className="rounded-2xl border-2 border-border p-6 sm:p-8 hover:border-primary/30 transition-colors duration-200">
-          <div className="space-y-6">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="h-2 w-2 rounded-full bg-primary"></div>
-              <h4 className="text-base font-semibold text-primary">{t('birthForm.person2')}</h4>
+        {/* Person 2 */}
+        <div className="rounded-xl border-2 border-ink/10 bg-ivory/60 p-5 transition-colors duration-200 hover:border-gold/30 sm:p-6">
+          <div className="space-y-5">
+            <div className="mb-2 flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-gold"></div>
+              <h4 className="text-sm font-semibold text-gold">{t('birthForm.person2')}</h4>
             </div>
 
             <div className="space-y-3">
-              <Label htmlFor="person2BirthDate" className="text-sm font-medium text-foreground">
-                {t('birthForm.birthDate')} <span className="text-primary">*</span>
-              </Label>
-              <Input
+              <label htmlFor="person2BirthDate" className="text-sm font-medium text-ink">
+                {t('birthForm.birthDate')} <span className="text-gold">*</span>
+              </label>
+              <input
                 id="person2BirthDate"
                 type="date"
                 max={new Date().toISOString().split('T')[0]}
                 {...register('person2BirthDate')}
-                className={`input-airbnb ${errors.person2BirthDate ? 'border-red-500' : ''}`}
+                className={`input-airbnb w-full ${errors.person2BirthDate ? 'border-red-400' : ''}`}
               />
               {errors.person2BirthDate && (
                 <p className="text-sm text-red-600 font-medium">
@@ -140,9 +140,9 @@ export function BirthInfoForm({ onDataChange }: BirthInfoFormProps) {
             </div>
 
             <div className="space-y-3">
-              <Label htmlFor="person2BirthTime" className="text-sm font-medium text-foreground">
-                {t('birthForm.birthTime')} <span className="text-muted-foreground">{t('birthForm.birthTimeHint')}</span>
-              </Label>
+              <label htmlFor="person2BirthTime" className="text-sm font-medium text-ink">
+                {t('birthForm.birthTime')} <span className="text-xs text-ink-soft">{t('birthForm.birthTimeHint')}</span>
+              </label>
               <select
                 id="person2BirthTime"
                 {...register('person2BirthTime')}

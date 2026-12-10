@@ -1,149 +1,43 @@
 'use client';
 
+/**
+ * 首页：Hero 首屏 + 入口区双门（页内切换表单）+ 营销模块。
+ * 全站只有首页与分析结果页两个网页：双门不再跳转，选中即在入口区就地展开表单。
+ */
+
 import { useState } from 'react';
-import React from 'react';
-import { useRouter } from 'next/navigation';
-import { PhotoUpload, EMPTY_PHOTO_SELECTION, type PhotoSelection } from '@/components/photo-upload';
-import { BirthInfoForm, type BirthInfoFormData } from '@/components/birth-info-form';
-import { Heart, Sparkles, Brain, Users, Shield, FileText, Zap, Star, Lock, Eye, CheckCircle2, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
+import {
+  Sparkles,
+  Star,
+  ArrowRight,
+  Eye,
+  Brain,
+  Heart,
+  CheckCircle2,
+  FileText,
+  Users,
+  Zap,
+  Shield,
+  Lock,
+} from 'lucide-react';
 import { useI18n } from '@/lib/i18n/context';
-import { LanguageSwitcher } from '@/lib/i18n/components/language-switcher';
-import { SocialProof } from '@/components/social-proof';
+import { SiteNav } from '@/components/site-nav';
 import { HeroShowcase } from '@/components/hero-showcase';
+import { SocialProof } from '@/components/social-proof';
+import { EntrySection, type EntryMode } from '@/components/entry-section';
 
 export default function HomePage() {
-  const router = useRouter();
-  const { t, locale, messages } = useI18n();
-  const [photoSelection, setPhotoSelection] = useState<PhotoSelection>(EMPTY_PHOTO_SELECTION);
-  const [birthInfo, setBirthInfo] = useState<BirthInfoFormData | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string>('');
-  const [loadingStep, setLoadingStep] = useState(0);
-
-  // 分析等待时的分步提示文案
-  const LOADING_STEPS = messages.home.loadingSteps;
-
-  React.useEffect(() => {
-    if (!isSubmitting) {
-      setLoadingStep(0);
-      return;
-    }
-    const timer = setInterval(() => {
-      setLoadingStep((prev) => (prev < LOADING_STEPS.length - 1 ? prev + 1 : prev));
-    }, 2200);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSubmitting]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    // Validate photo selection: one couple photo, or both portraits
-    const { mode, couple, portrait1, portrait2 } = photoSelection;
-    let photoFiles: { photo: File; photo2?: File };
-    if (mode === 'couple') {
-      if (!couple) {
-        setError(t('home.errorNoPhoto'));
-        return;
-      }
-      photoFiles = { photo: couple };
-    } else {
-      if (!portrait1 || !portrait2) {
-        setError(t('home.errorNoPortraits'));
-        return;
-      }
-      photoFiles = { photo: portrait1, photo2: portrait2 };
-    }
-
-    if (!birthInfo?.person1BirthDate || !birthInfo?.person2BirthDate) {
-      setError(t('home.errorNoBirthDates'));
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      // Build form data
-      const formData = new FormData();
-      formData.append('photo', photoFiles.photo);
-      // Second portrait (portraits mode) → API switches to two-image analysis
-      if (photoFiles.photo2) {
-        formData.append('photo2', photoFiles.photo2);
-      }
-      formData.append('person1BirthDate', birthInfo.person1BirthDate);
-      formData.append('person2BirthDate', birthInfo.person2BirthDate);
-
-      if (birthInfo.person1BirthTime) {
-        formData.append('person1BirthTime', birthInfo.person1BirthTime);
-      }
-      if (birthInfo.person2BirthTime) {
-        formData.append('person2BirthTime', birthInfo.person2BirthTime);
-      }
-
-      // Generation language for AI prose + stored result locale
-      formData.append('locale', locale);
-
-      // Send request
-      const response = await fetch('/api/analyze', {
-        method: 'POST',
-        body: formData,
-      });
-
-      // Guard against non-JSON responses (e.g. a platform error HTML page)
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        if (response.status === 413) {
-          throw new Error(t('home.errorPhotoTooLarge'));
-        }
-        throw new Error(t('home.errorServer'));
-      }
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || t('home.errorAnalysisFailed'));
-      }
-
-      const result = await response.json();
-
-      // Navigate to result page
-      const resultData = encodeURIComponent(JSON.stringify(result));
-      router.push(`/result/${result.sessionId}?data=${resultData}`);
-
-    } catch (err) {
-      console.error('Submission failed:', err);
-      setError(err instanceof Error ? err.message : t('home.errorSubmitFailed'));
-      setIsSubmitting(false);
-    }
-  };
+  const { t, messages } = useI18n();
+  const [mode, setMode] = useState<EntryMode>('couple');
 
   return (
     <div className="min-h-screen bg-ivory">
-      {/* Top bar: brand logo (left) + language switcher (right) */}
-      <header className="absolute top-0 inset-x-0 z-30 flex items-center justify-between p-4 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <Image
-            src="/logo.png"
-            alt="PhotoMatchDestiny"
-            width={48}
-            height={48}
-            priority
-            className="h-10 w-10 sm:h-12 sm:w-12 object-contain drop-shadow-sm"
-          />
-          <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-ink">
-            PhotoMatchDestiny
-          </span>
-        </div>
-        <LanguageSwitcher />
-      </header>
-
-      {/* Hero Section — one full-bleed film: couple on the right, text floats on the left */}
-      <div className="relative min-h-screen overflow-hidden bg-ivory">
-        {/* The single wide video fills the whole hero; analysis overlay rides over the couple */}
+      {/* Hero — 原首屏整屏视频 + 左列文案 */}
+      <section className="relative min-h-screen overflow-hidden bg-ivory">
         <HeroShowcase />
 
-        {/* Subtle gold aura — one soft radial, no clutter */}
+        {/* 柔和金晕 */}
         <div
           className="absolute inset-0 z-[1] pointer-events-none"
           style={{
@@ -152,12 +46,13 @@ export default function HomePage() {
           }}
         />
 
-        {/* Content layer — text column on the left */}
+        <SiteNav variant="overlay" active={mode} onSelectDoor={setMode} />
+
         <div className="relative z-10 flex min-h-screen items-center">
-          <div className="mx-auto w-full max-w-7xl px-6 sm:px-8 py-24 lg:py-20">
-            <div className="max-w-2xl space-y-8 text-center lg:text-left [text-shadow:_0_1px_18px_rgba(247,244,238,0.85)]">
+          <div className="mx-auto w-full max-w-7xl px-6 py-24 sm:px-8 lg:py-20">
+            <div className="max-w-2xl space-y-8 text-center [text-shadow:_0_1px_18px_rgba(247,244,238,0.85)] lg:text-left">
               {/* Eyebrow tagline */}
-              <div className="flex items-center justify-center lg:justify-start gap-3">
+              <div className="flex items-center justify-center gap-3 lg:justify-start">
                 <span className="h-px w-8 bg-gold/50" />
                 <p className="text-gold font-medium tracking-[0.35em] text-[11px] sm:text-xs uppercase">
                   {t('home.tagline')}
@@ -186,13 +81,13 @@ export default function HomePage() {
                 </p>
               </div>
 
-              {/* CTA Button */}
+              {/* CTA — 滚动到入口区 */}
               <div className="pt-2">
                 <button
                   onClick={() => {
                     document.getElementById('upload-section')?.scrollIntoView({
                       behavior: 'smooth',
-                      block: 'start'
+                      block: 'start',
                     });
                   }}
                   className="group inline-flex items-center gap-3 px-9 lg:px-10 py-4 lg:py-[18px] rounded-full
@@ -207,128 +102,82 @@ export default function HomePage() {
                 </button>
               </div>
 
-              {/* Social proof — stars + couple count + trust line */}
               <SocialProof />
 
-              {/* Bottom Icons */}
+              {/* 底部三项 */}
               <div className="flex items-center justify-center lg:justify-start gap-8 lg:gap-12 pt-6">
                 <div className="flex flex-col items-center gap-2 hover:-translate-y-0.5 transition-transform">
                   <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-white flex items-center justify-center border border-gold/30 shadow-sm">
-                    <svg className="w-6 h-6 lg:w-7 lg:h-7 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                      <circle cx="8.5" cy="8.5" r="1.5"/>
-                      <polyline points="21 15 16 10 5 21"/>
+                    <svg
+                      className="w-6 h-6 lg:w-7 lg:h-7 text-gold"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <polyline points="21 15 16 10 5 21" />
                     </svg>
                   </div>
-                  <span className="text-xs lg:text-sm font-medium text-ink-soft">{t('home.badgeUpload')}</span>
+                  <span className="text-xs lg:text-sm font-medium text-ink-soft">
+                    {t('home.badgeUpload')}
+                  </span>
                 </div>
 
                 <div className="flex flex-col items-center gap-2 hover:-translate-y-0.5 transition-transform">
                   <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-white flex items-center justify-center border border-gold/30 shadow-sm">
                     <Sparkles className="w-6 h-6 lg:w-7 lg:h-7 text-gold" />
                   </div>
-                  <span className="text-xs lg:text-sm font-medium text-ink-soft">{t('home.badgeMatch')}</span>
+                  <span className="text-xs lg:text-sm font-medium text-ink-soft">
+                    {t('home.badgeMatch')}
+                  </span>
                 </div>
 
                 <div className="flex flex-col items-center gap-2 hover:-translate-y-0.5 transition-transform">
                   <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-white flex items-center justify-center border border-gold/30 shadow-sm">
                     <Star className="w-6 h-6 lg:w-7 lg:h-7 text-gold" fill="currentColor" />
                   </div>
-                  <span className="text-xs lg:text-sm font-medium text-ink-soft">{t('home.badgeDestiny')}</span>
+                  <span className="text-xs lg:text-sm font-medium text-ink-soft">
+                    {t('home.badgeDestiny')}
+                  </span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Scroll Indicator (desktop only — avoids overlapping stacked mobile content) */}
+        {/* 滚动提示（仅桌面） */}
         <div className="hidden lg:block absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
           <div className="flex flex-col items-center gap-2 text-ink-soft">
-            <span className="text-xs font-medium tracking-widest uppercase">{t('home.scrollHint')}</span>
+            <span className="text-xs font-medium tracking-widest uppercase">
+              {t('home.scrollHint')}
+            </span>
             <svg className="w-6 h-10" viewBox="0 0 24 40">
-              <rect x="8" y="5" width="8" height="30" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+              <rect
+                x="8"
+                y="5"
+                width="8"
+                height="30"
+                rx="4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
               <circle cx="12" cy="12" r="2" fill="currentColor">
                 <animate attributeName="cy" values="12;25;12" dur="2s" repeatCount="indefinite" />
               </circle>
             </svg>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Upload Form Section */}
-      <div id="upload-section" className="gradient-warm py-20">
-        <div className="container mx-auto max-w-5xl px-4">
-          <div className="text-center mb-12">
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
-              {t('home.startTitle')}
-            </h2>
-            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
-              {t('home.startSubtitle')}
-            </p>
-          </div>
-
-          {/* Analysis Form */}
-          <form onSubmit={handleSubmit} className="space-y-8 mb-12">
-            <div className="card-airbnb p-8 sm:p-10">
-              <PhotoUpload
-                onChange={setPhotoSelection}
-                error={
-                  error &&
-                  (photoSelection.mode === 'couple'
-                    ? !photoSelection.couple
-                    : !photoSelection.portrait1 || !photoSelection.portrait2)
-                    ? t(photoSelection.mode === 'couple' ? 'home.errorNoPhoto' : 'home.errorNoPortraits')
-                    : ''
-                }
-              />
-            </div>
-
-            <div className="card-airbnb p-8 sm:p-10">
-              <BirthInfoForm onDataChange={setBirthInfo} />
-            </div>
-
-            {error && (
-              <div className="rounded-2xl bg-red-50 border border-red-100 p-6 text-center text-red-600 font-medium">
-                {error}
-              </div>
-            )}
-
-            <div className="flex flex-col items-center gap-4 pt-4">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="inline-flex items-center justify-center min-w-[240px] h-[56px] rounded-full
-                         bg-ink text-[#f6ead0] text-base font-medium tracking-wide
-                         shadow-[0_14px_40px_-12px_rgba(33,28,22,0.55)]
-                         hover:bg-[#2c261e] transition-colors duration-200
-                         disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
-              >
-                {isSubmitting ? (
-                  <div className="flex items-center gap-3">
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#f6ead0] border-t-transparent"></div>
-                    <span>{t('home.analyzing')}</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <Sparkles className="h-5 w-5 text-gold-soft" />
-                    <span>{t('home.startAnalysis')}</span>
-                  </div>
-                )}
-              </button>
-
-              {isSubmitting && (
-                <div className="flex items-center gap-2 text-sm text-ink-soft min-h-[20px] transition-opacity">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold-soft opacity-75"></span>
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-gold"></span>
-                  </span>
-                  <span key={loadingStep} className="animate-fade-in">{LOADING_STEPS[loadingStep]}</span>
-                </div>
-              )}
-            </div>
-          </form>
+      {/* 入口区 — 双门页内切换 + 就地表单 */}
+      <section id="upload-section" className="gradient-warm py-20">
+        <div className="container mx-auto max-w-6xl px-4">
+          <EntrySection mode={mode} onModeChange={setMode} />
         </div>
-      </div>
+      </section>
 
       {/* Example Analysis Section */}
       <div className="bg-ivory-deep py-20">
@@ -369,11 +218,12 @@ export default function HomePage() {
                       <span className="font-display text-2xl font-bold text-gold">87%</span>
                     </div>
                     <div className="w-full bg-ink/5 rounded-full h-2.5 mb-3">
-                      <div className="bg-gradient-to-r from-gold to-gold-soft h-2.5 rounded-full" style={{width: '87%'}}></div>
+                      <div
+                        className="bg-gradient-to-r from-gold to-gold-soft h-2.5 rounded-full"
+                        style={{ width: '87%' }}
+                      ></div>
                     </div>
-                    <p className="text-sm text-ink-soft">
-                      {t('home.exampleOverallDesc')}
-                    </p>
+                    <p className="text-sm text-ink-soft">{t('home.exampleOverallDesc')}</p>
                   </div>
                 </div>
               </div>
@@ -445,43 +295,32 @@ export default function HomePage() {
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.howTitle')}
             </h2>
-            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
-              {t('home.howSubtitle')}
-            </p>
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">{t('home.howSubtitle')}</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {/* Step 1 */}
             <div className="card-airbnb p-8 text-center">
               <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
                 <Eye className="h-8 w-8 text-gold" />
               </div>
               <h3 className="text-xl font-semibold text-ink mb-3">{t('home.howStep1Title')}</h3>
-              <p className="text-ink-soft leading-relaxed">
-                {t('home.howStep1Desc')}
-              </p>
+              <p className="text-ink-soft leading-relaxed">{t('home.howStep1Desc')}</p>
             </div>
 
-            {/* Step 2 */}
             <div className="card-airbnb p-8 text-center">
               <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
                 <Star className="h-8 w-8 text-gold" />
               </div>
               <h3 className="text-xl font-semibold text-ink mb-3">{t('home.howStep2Title')}</h3>
-              <p className="text-ink-soft leading-relaxed">
-                {t('home.howStep2Desc')}
-              </p>
+              <p className="text-ink-soft leading-relaxed">{t('home.howStep2Desc')}</p>
             </div>
 
-            {/* Step 3 */}
             <div className="card-airbnb p-8 text-center">
               <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
                 <FileText className="h-8 w-8 text-gold" />
               </div>
               <h3 className="text-xl font-semibold text-ink mb-3">{t('home.howStep3Title')}</h3>
-              <p className="text-ink-soft leading-relaxed">
-                {t('home.howStep3Desc')}
-              </p>
+              <p className="text-ink-soft leading-relaxed">{t('home.howStep3Desc')}</p>
             </div>
           </div>
         </div>
@@ -494,13 +333,10 @@ export default function HomePage() {
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.featuresTitle')}
             </h2>
-            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
-              {t('home.featuresSubtitle')}
-            </p>
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">{t('home.featuresSubtitle')}</p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
-            {/* AI Photo Analysis */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
@@ -512,7 +348,10 @@ export default function HomePage() {
                     {messages.home.featureAiItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-gold mt-1">•</span>
-                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
+                        <span>
+                          <strong className="text-ink font-semibold">{item.label}</strong>{' '}
+                          {item.desc}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -520,7 +359,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Face Reading */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
@@ -532,7 +370,10 @@ export default function HomePage() {
                     {messages.home.featureFaceItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-gold mt-1">•</span>
-                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
+                        <span>
+                          <strong className="text-ink font-semibold">{item.label}</strong>{' '}
+                          {item.desc}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -540,7 +381,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* BaZi Astrology */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
@@ -552,7 +392,10 @@ export default function HomePage() {
                     {messages.home.featureBaziItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-gold mt-1">•</span>
-                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
+                        <span>
+                          <strong className="text-ink font-semibold">{item.label}</strong>{' '}
+                          {item.desc}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -560,7 +403,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* PDF Report */}
             <div className="card-airbnb p-8">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0">
@@ -572,7 +414,10 @@ export default function HomePage() {
                     {messages.home.featurePdfItems.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-gold mt-1">•</span>
-                        <span><strong className="text-ink font-semibold">{item.label}</strong> {item.desc}</span>
+                        <span>
+                          <strong className="text-ink font-semibold">{item.label}</strong>{' '}
+                          {item.desc}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -593,9 +438,7 @@ export default function HomePage() {
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-4">
               {t('home.privacyTitle')}
             </h2>
-            <p className="text-lg text-ink-soft max-w-2xl mx-auto">
-              {t('home.privacySubtitle')}
-            </p>
+            <p className="text-lg text-ink-soft max-w-2xl mx-auto">{t('home.privacySubtitle')}</p>
           </div>
 
           <div className="card-airbnb p-10">
@@ -622,9 +465,7 @@ export default function HomePage() {
               <strong className="font-semibold text-ink">{t('home.disclaimerLabel')}</strong>
               {t('home.disclaimerBody')}
             </p>
-            <p className="text-sm text-ink-soft leading-relaxed">
-              {t('home.disclaimerExtra')}
-            </p>
+            <p className="text-sm text-ink-soft leading-relaxed">{t('home.disclaimerExtra')}</p>
           </div>
         </div>
       </div>

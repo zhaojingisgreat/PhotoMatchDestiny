@@ -20,9 +20,55 @@ export const en = {
     share: 'Share',
     download: 'Download Report',
     generating: 'Generating...',
+    solo: 'My Destiny',
+    couple: 'Our Match',
+  },
+
+  solo: {
+    formTitle: 'Build your destiny dossier',
+    formSubtitle: "One photo and your birth date — that's all we need to begin.",
+    photoLabel: 'Your photo',
+    photoHint:
+      'A clear front-facing portrait works best. Used for face reading only — never to generate the portrait.',
+    photoPick: 'Choose a photo',
+    birthDate: 'Date of birth',
+    birthTime: 'Time of birth (optional)',
+    partnerGender: 'Show me',
+    genderMale: 'Him',
+    genderFemale: 'Her',
+    vibeLabel: 'Preferred aura (optional)',
+    vibeArtistic: 'Quiet & artistic',
+    vibeSporty: 'Sunny & sporty',
+    vibeMature: 'Calm & mature',
+    vibePolished: 'Polished & driven',
+    comingSoon:
+      'The solo reading opens soon. Until then, discover your compatibility.',
+    submit: 'Open My Destiny Dossier',
   },
 
   home: {
+    dual: {
+      eyebrow: 'DESTINY ARCHIVE',
+      headline: 'See what fate has in store for you.',
+      subheadline:
+        'One photo, one birth date — let AI sketch the person destiny picked for you.',
+      soloEyebrow: 'Ⅰ · For one',
+      soloTitle: 'My Destined One',
+      soloDescription: "What they look like, where you'll meet, and when.",
+      soloCta: 'Open My Destiny Dossier',
+      soloImageAlt: 'An arch-framed portrait placeholder',
+      coupleEyebrow: 'Ⅱ · For two',
+      coupleTitle: 'Are We a Match?',
+      coupleDescription:
+        'Upload a couple photo or two portraits to measure your compatibility.',
+      coupleCta: 'Test Our Bond',
+      coupleImageAlt: 'A couple together',
+      sectionTitle: 'Begin your journey',
+      sectionSubtitle:
+        'Two doors of destiny: one toward the person fate picked for you, one to measure the bond you already share.',
+      trustCount: '{count} destiny dossiers opened',
+      disclaimer: 'AI-guided readings, for entertainment only.',
+    },
     tagline: 'WHERE PHOTOS MEET DESTINY',
     heroLine1: 'One photo. A million possibilities.',
     heroLine2: 'Find your destiny.',

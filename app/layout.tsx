@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PhotoMatchDestiny - AI 情侣匹配度分析",
-  description: "基于 AI 照片分析和生辰八字命理，为你解读情侣匹配度",
+  title: "PhotoMatchDestiny — 正缘画像 · 情侣契合度",
+  description: "AI 为你描出命定的那个人，或测算你们的契合度 —— 面相、八字与星象三重解读",
   manifest: '/manifest.json',
 };
 

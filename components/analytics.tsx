@@ -78,6 +78,15 @@ export const Analytics = {
     trackEvent('share', 'social', platform);
   },
 
+  // 首页双门点击 / 导航切换
+  trackDoorClick: (door: 'solo' | 'couple') => {
+    trackEvent('door_click', 'engagement', door);
+  },
+
+  trackNavSwitch: (door: 'solo' | 'couple') => {
+    trackEvent('nav_switch', 'navigation', door);
+  },
+
   // 错误
   trackError: (errorMessage: string) => {
     trackEvent('error', 'error', errorMessage);
