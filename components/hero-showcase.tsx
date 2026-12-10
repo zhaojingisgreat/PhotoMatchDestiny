@@ -37,6 +37,7 @@ const SCORES = { overall: 94, faceReading: 92, bazi: 90, astrology: 88, fiveElem
 
 const ANALYSIS_HOLD_MS = 5200; // 定格展示分析的停留时长
 const OVERLAY_FADE_MS = 300; // 叠层淡出时长，淡出完成后才切视频
+const CROSSFADE_MS = 500; // 两条视频交叉淡入淡出时长
 
 /** 分数从 0 滚动到目标值（reduced-motion 直接给终值） */
 function useCountUp(target: number, active: boolean, ms = 1200): number {
@@ -62,7 +63,8 @@ function useCountUp(target: number, active: boolean, ms = 1200): number {
 export function HeroShowcase() {
   const { messages } = useI18n();
   const reduce = useReducedMotion();
-  const videoRef = useRef<HTMLVideoElement>(null);
+  // 两条视频常驻、各自预加载，切换只做交叉淡入淡出，绝不重新 load 换源（换源会清屏卡顿）
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const [showAnalysis, setShowAnalysis] = useState(!!reduce);
   const [videoIndex, setVideoIndex] = useState(0);
   const current = VIDEOS[videoIndex];
@@ -73,39 +75,47 @@ export function HeroShowcase() {
 
   // 强制静音兜底：SSR 下 muted 属性可能未落到 DOM，导致浏览器放行有声播放
   useEffect(() => {
-    const v = videoRef.current;
-    if (v) {
-      v.muted = true;
-      v.volume = 0;
-    }
+    videoRefs.current.forEach((v) => {
+      if (v) {
+        v.muted = true;
+        v.volume = 0;
+      }
+    });
   });
 
-  // 切换素材后重新加载并播放（不含分析停留的循环）
+  // 激活的那条播放；素材已预加载，play() 可立即出画面
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v || reduce) return;
+    if (reduce) return;
+    const v = videoRefs.current[videoIndex];
+    if (!v) return;
     v.muted = true;
     v.volume = 0;
-    v.load();
-    v.play().catch(() => {});
+    if (v.paused) v.play().catch(() => {});
   }, [videoIndex, reduce]);
 
-  // 视频播完 → 定格末帧 + 分析 → 停留后先淡出叠层、再切下一条（或重播），保证圈不残留到下一段
-  const handleEnded = () => {
-    if (reduce) return;
+  // 视频播完 → 定格末帧 + 分析 → 停留后先淡出叠层、再交叉淡入下一条（或重播），保证圈不残留到下一段
+  const handleEnded = (endedIndex: number) => {
+    if (reduce || endedIndex !== videoIndex) return;
     setShowAnalysis(true);
     setTimeout(() => {
       setShowAnalysis(false);
       // 等叠层完全淡出后再切视频，避免圈叠在下一段首帧上
       setTimeout(() => {
-        if (VIDEOS.length > 1) {
-          setVideoIndex((i) => (i + 1) % VIDEOS.length);
-        } else {
-          const v = videoRef.current;
-          if (v) {
-            v.currentTime = 0;
-            v.play().catch(() => {});
-          }
+        const next = (videoIndex + 1) % VIDEOS.length;
+        // 把当前这条复位到开头，下次轮到时可直接播放（此时它仍是不透明的那条，交叉淡化会盖住复位瞬间）
+        const prev = videoRefs.current[videoIndex];
+        if (next === videoIndex && prev) {
+          prev.currentTime = 0;
+          prev.play().catch(() => {});
+          return;
+        }
+        setVideoIndex(next);
+        if (prev) {
+          // 复位放到新视频淡入完成后再做，避免复位闪帧被看到
+          setTimeout(() => {
+            prev.pause();
+            prev.currentTime = 0;
+          }, CROSSFADE_MS + 50);
         }
       }, OVERLAY_FADE_MS);
     }, ANALYSIS_HOLD_MS);
@@ -113,18 +123,24 @@ export function HeroShowcase() {
 
   return (
     <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden>
-      {/* 整屏视频（16:9，人物靠右；reduced-motion 时不自动播，仅显示海报帧） */}
-      <video
-        ref={videoRef}
-        className="absolute inset-0 w-full h-full object-cover"
-        src={current.src}
-        poster={current.poster}
-        muted
-        playsInline
-        autoPlay={!reduce}
-        preload="auto"
-        onEnded={handleEnded}
-      />
+      {/* 整屏视频（16:9，人物靠右）两条常驻叠加，按 activeIndex 交叉淡入淡出；
+          所有视频预加载，切换时零缓冲、零白屏；reduced-motion 时不自动播，仅显示海报帧 */}
+      {VIDEOS.map((v, i) => (
+        <video
+          key={v.src}
+          ref={(el) => {
+            videoRefs.current[i] = el;
+          }}
+          className="absolute inset-0 w-full h-full object-cover transition-opacity ease-in-out"
+          style={{ opacity: i === videoIndex ? 1 : 0, transitionDuration: `${CROSSFADE_MS}ms` }}
+          src={v.src}
+          poster={v.poster}
+          muted
+          playsInline
+          preload="auto"
+          onEnded={() => handleEnded(i)}
+        />
+      ))}
 
       {/* 移动端整体轻蒙一层象牙色，文字叠放其上保证可读 */}
       <div className="absolute inset-0 bg-ivory/55 lg:hidden" />
