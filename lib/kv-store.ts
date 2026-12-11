@@ -7,6 +7,7 @@
 
 import { kv } from '@vercel/kv';
 import { OverallResult } from '@/types/analysis';
+import { SoloResult } from '@/types/solo';
 
 // 结果保存时长：7 天
 const RESULT_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -69,4 +70,49 @@ export async function getAnalysisCount(): Promise<number> {
   if (!isKvConfigured()) return 0;
   const count = await kv.get<number>(STATS_COUNT_KEY);
   return count ?? 0;
+}
+
+// ── 单人「正缘画像」结果（独立 key 前缀，7 天 TTL）─────────────────────
+
+function soloResultKey(sessionId: string): string {
+  return `solo:result:${sessionId}`;
+}
+
+/**
+ * 保存单人结果到 KV
+ */
+export async function saveSoloResult(result: SoloResult): Promise<void> {
+  if (!isKvConfigured()) {
+    console.warn('⚠️ KV 未配置，跳过保存单人结果');
+    return;
+  }
+  await kv.set(soloResultKey(result.sessionId), result, { ex: RESULT_TTL_SECONDS });
+}
+
+/**
+ * 按 sessionId 读取单人结果，不存在时返回 null
+ */
+export async function getSoloResult(sessionId: string): Promise<SoloResult | null> {
+  if (!isKvConfigured()) {
+    console.warn('⚠️ KV 未配置，无法读取单人结果');
+    return null;
+  }
+  const result = await kv.get<SoloResult>(soloResultKey(sessionId));
+  return result ?? null;
+}
+
+/**
+ * 读取-修改-写回单人结果（画像/视频状态、解锁状态等局部更新）。
+ * 单人自助场景，不做校验级锁；并发轮询偶有覆盖风险可接受。
+ */
+export async function updateSoloResult(
+  sessionId: string,
+  patch: (current: SoloResult) => SoloResult
+): Promise<SoloResult | null> {
+  if (!isKvConfigured()) return null;
+  const current = await getSoloResult(sessionId);
+  if (!current) return null;
+  const next = patch(current);
+  await saveSoloResult(next);
+  return next;
 }

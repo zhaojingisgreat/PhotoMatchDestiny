@@ -62,6 +62,12 @@ npm run dev
 变量值: claude-3.5-sonnet
 ```
 
+单人「正缘画像」视频开关（可选，默认开启）：
+```
+变量名: SOLO_VIDEO_ENABLED
+变量值: false   # 设为 false 可整体关闭 Seedance 图生视频
+```
+
 ---
 
 ## 💰 价格参考

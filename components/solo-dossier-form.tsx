@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * 单人门表单（骨架）：上传单人照 + 生日（可选时辰）+ 想看的性别 + 气质偏好。
- * 与情侣门共用 PhotoUpload（single 模式）和同一套象牙金卡片风格。
- * 此版本只收集信息并提示即将开放，暂不调用分析接口。
+ * 单人门表单：上传单人照 + 生日（可选时辰）+ 想看的性别 + 气质偏好。
+ * 提交 → POST /api/solo/analyze → 跳转 /solo/result/[sessionId]。
  */
 
 import { useState } from 'react';
 import React from 'react';
-import { Camera } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Camera, Loader2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/context';
 import { PhotoUpload, EMPTY_PHOTO_SELECTION, type PhotoSelection } from '@/components/photo-upload';
 
@@ -33,7 +33,8 @@ type Gender = 'male' | 'female';
 type Vibe = 'artistic' | 'sporty' | 'mature' | 'polished';
 
 export function SoloDossierForm() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const router = useRouter();
 
   const [photoSelection, setPhotoSelection] = useState<PhotoSelection>(EMPTY_PHOTO_SELECTION);
   const [birthDate, setBirthDate] = useState('');
@@ -41,9 +42,9 @@ export function SoloDossierForm() {
   const [gender, setGender] = useState<Gender>('male');
   const [vibe, setVibe] = useState<Vibe | null>(null);
   const [error, setError] = useState('');
-  const [comingSoon, setComingSoon] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!photoSelection.couple) {
@@ -54,8 +55,39 @@ export function SoloDossierForm() {
       setError(t('birthForm.selectDate'));
       return;
     }
-    // 骨架版本：仅提示即将开放
-    setComingSoon(true);
+
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append('photo', photoSelection.couple);
+      formData.append('birthDate', birthDate);
+      if (birthTime) formData.append('birthTime', birthTime);
+      formData.append('gender', gender);
+      if (vibe) formData.append('vibe', vibe);
+      formData.append('locale', locale);
+
+      const response = await fetch('/api/solo/analyze', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(response.status === 413 ? t('home.errorPhotoTooLarge') : t('home.errorServer'));
+      }
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.error || t('solo.result.error'));
+      }
+
+      const data = await response.json();
+      router.push(`/solo/result/${data.sessionId}`);
+    } catch (err) {
+      console.error('单人提交失败:', err);
+      setError(err instanceof Error ? err.message : t('solo.result.error'));
+      setIsSubmitting(false);
+    }
   };
 
   const vibeOptions: { key: Vibe; label: string }[] = [
@@ -168,23 +200,27 @@ export function SoloDossierForm() {
         </div>
       )}
 
-      {comingSoon && (
-        <div className="animate-fade-in rounded-2xl border border-gold/25 bg-gold/5 p-5 text-center text-sm leading-relaxed text-ink">
-          {t('solo.comingSoon')}
-        </div>
-      )}
-
       <div className="flex flex-col items-center gap-4 pt-4">
         <button
           type="submit"
+          disabled={isSubmitting}
           className="inline-flex h-[56px] min-w-[240px] items-center justify-center gap-3 rounded-full
                    bg-ink px-9 text-base font-medium tracking-wide text-[#f6ead0]
                    shadow-[0_14px_40px_-12px_rgba(33,28,22,0.55)]
                    transition-colors duration-200 hover:bg-[#2c261e]
                    disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
         >
-          <Camera className="h-5 w-5 text-gold-soft" />
-          <span>{t('solo.submit')}</span>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-5 w-5 animate-spin text-gold-soft" />
+              <span>{t('home.analyzing')}</span>
+            </>
+          ) : (
+            <>
+              <Camera className="h-5 w-5 text-gold-soft" />
+              <span>{t('solo.submit')}</span>
+            </>
+          )}
         </button>
       </div>
     </form>
