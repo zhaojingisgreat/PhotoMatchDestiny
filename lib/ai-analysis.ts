@@ -87,6 +87,8 @@ export async function analyzePhoto(
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,  // OpenAI-compatible auth
       },
+      // 跨境线路偶发挂起：路由 maxDuration 300s，这里给单次请求 240s 上限
+      signal: AbortSignal.timeout(240_000),
       body: JSON.stringify(requestBody),
     });
 

@@ -14,7 +14,8 @@ import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n/config';
 import type { PartnerGender, VibePref } from '@/types/solo';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+// 万界网关在中国大陆，Vercel 跨境调用偶发超过 60s；Fluid Compute 下上限 300s。
+export const maxDuration = 300;
 
 const VIBES: VibePref[] = ['artistic', 'sporty', 'mature', 'polished'];
 

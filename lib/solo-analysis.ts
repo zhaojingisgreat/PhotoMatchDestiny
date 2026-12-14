@@ -177,7 +177,8 @@ async function callVisionLLM(
   imageBuffer: Buffer,
   mimeType: string,
   prompt: string,
-  engine: SoloEngineSnapshot
+  engine: SoloEngineSnapshot,
+  timeoutMs: number
 ): Promise<string> {
   const apiKey = process.env.WANJIE_API_KEY || '';
   const baseURL = process.env.WANJIE_BASE_URL || 'https://maas-openapi.wanjiedata.com/api';
@@ -189,6 +190,8 @@ async function callVisionLLM(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
+    // 跨境线路偶发挂起：单次请求设上限，超时由外层预算逻辑兜底（走兜底文案）
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model,
       max_tokens: 6000,
@@ -236,11 +239,23 @@ export async function analyzeSolo(input: SoloAnalyzeInput): Promise<SoloAnalysis
   const model = process.env.WANJIE_MODEL || 'deepseek-v4.1-flash-1017';
   const promptVersion = 'solo-v1';
 
+  // 路由 maxDuration 为 300s：总预算留 30s 余量，单次请求上限 150s。
+  // 跨境线路慢时宁可少重试，也要保证函数在被杀之前返回（最坏走兜底文案）。
+  const deadline = Date.now() + 270_000;
+
   let report: LlmReport | null = null;
-  // 最多两次尝试（失败重试 1 次）
+  // 最多两次尝试（失败重试 1 次），但剩余预算不足 20s 时不再重试
   for (let attempt = 0; attempt < 2 && !report; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining < 20_000) break;
     try {
-      const text = await callVisionLLM(input.imageBuffer, input.mimeType, prompt, engine);
+      const text = await callVisionLLM(
+        input.imageBuffer,
+        input.mimeType,
+        prompt,
+        engine,
+        Math.min(150_000, remaining)
+      );
       const parsed = reportSchema.parse(parseJsonLoose(text));
       if (parsed.cells.length < 6) throw new Error('Too few cells in LLM response');
       report = parsed;

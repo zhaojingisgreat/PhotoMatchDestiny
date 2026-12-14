@@ -81,10 +81,10 @@ export function PhotoUpload({ onChange, error, single = false }: PhotoUploadProp
   }, [state, onChange]);
 
   // Validate + compress a file in the browser BEFORE upload.
-  // Vercel serverless functions reject request bodies larger than 4.5MB, so
-  // each image is shrunk to fit that budget: the couple photo travels alone
-  // (~3.5MB), while in portraits mode two images share one request (~1.9MB
-  // each). Compression is automatic — users can pick multi-MB originals.
+  // The image is only consumed by the vision LLM (face reading), never shown
+  // at print size, so 1280px is plenty — and it keeps the multipart body small
+  // both for Vercel's 4.5MB request limit and for the cross-border upload to
+  // the Chinese LLM gateway, which dominates analysis latency.
   const validateAndCompress = useCallback(
     async (file: File, isPortrait: boolean): Promise<File | null> => {
       if (!file.type.startsWith('image/')) {
@@ -95,11 +95,11 @@ export function PhotoUpload({ onChange, error, single = false }: PhotoUploadProp
         alert(t('photoUpload.alertTooLarge'));
         return null;
       }
-      const maxSizeMB = isPortrait ? 1.9 : 3.5;
+      const maxSizeMB = isPortrait ? 1.2 : 1.0;
       try {
         return await imageCompression(file, {
           maxSizeMB,
-          maxWidthOrHeight: 2560,
+          maxWidthOrHeight: 1280,
           useWebWorker: true,
           fileType: 'image/jpeg',
         });
