@@ -4,7 +4,7 @@
  * 单人「正缘画像」结果页。
  *
  * 客户端组件：按 sessionId 读取结果、adopt 生成语言，
- * 渲染拱形画像（自动生成 + 视频）、九宫格（① ② 免费，其余锁定）、分享解锁。
+ * 渲染拱形画像（自动生成 + 视频）与九宫格（全部直接展示）。
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,7 +17,6 @@ import { isLocale } from '@/lib/i18n/config';
 import type { SoloResult } from '@/types/solo';
 import { PortraitHero } from '@/components/solo-result/portrait-hero';
 import { CellsGrid } from '@/components/solo-result/cells-grid';
-import { UnlockGate } from '@/components/solo-result/unlock-gate';
 
 export default function SoloResultPage() {
   const params = useParams();
@@ -26,25 +25,6 @@ export default function SoloResultPage() {
 
   const [result, setResult] = useState<SoloResult | null>(null);
   const [notFound, setNotFound] = useState(false);
-
-  // 读取结果（供解锁后刷新复用）
-  const load = useCallback(async () => {
-    if (!sessionId) {
-      setNotFound(true);
-      return;
-    }
-    try {
-      const res = await fetch(`/api/solo/result/${sessionId}`);
-      if (!res.ok) {
-        setNotFound(true);
-        return;
-      }
-      const data = (await res.json()) as SoloResult;
-      setResult(data);
-    } catch {
-      setNotFound(true);
-    }
-  }, [sessionId]);
 
   // 首次加载：在 effect 内联拉取（带 cancelled guard）
   useEffect(() => {
@@ -86,10 +66,6 @@ export default function SoloResultPage() {
     setResult((prev) => (prev ? { ...prev, video } : prev));
   }, []);
 
-  const scrollToUnlock = useCallback(() => {
-    document.getElementById('solo-unlock')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, []);
-
   // 加载态
   if (!result) {
     if (notFound || !sessionId) {
@@ -128,7 +104,7 @@ export default function SoloResultPage() {
     );
   }
 
-  const { analysis, portrait, video, unlock } = result;
+  const { analysis, portrait, video } = result;
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -176,24 +152,10 @@ export default function SoloResultPage() {
             <h2 className="font-[var(--font-display)] text-2xl text-ink">
               {t('solo.result.cellsTitle')}
             </h2>
-            {!unlock.shared && (
-              <p className="mt-2 text-sm text-ink-soft">{t('solo.result.cellsSubtitle')}</p>
-            )}
           </div>
 
-          <CellsGrid
-            cells={analysis.cells}
-            shared={unlock.shared}
-            onRequestUnlock={scrollToUnlock}
-          />
+          <CellsGrid cells={analysis.cells} />
         </section>
-
-        {/* 分享解锁 */}
-        {!unlock.shared && (
-          <section id="solo-unlock" className="mt-10 scroll-mt-24">
-            <UnlockGate sessionId={result.sessionId} onUnlocked={load} />
-          </section>
-        )}
 
         {/* 页脚 */}
         <p className="mt-14 text-center text-xs text-ink-soft/70">{t('solo.result.poweredBy')}</p>
