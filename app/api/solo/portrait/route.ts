@@ -123,7 +123,11 @@ export async function POST(request: Request) {
     const remaining = deadline - Date.now();
     if (remaining < 45_000) throw new Error('生成预算不足');
 
-    const prompt = buildFinalImagePrompt(profile.character, profile.negativeConstraints);
+    const prompt = buildFinalImagePrompt(
+      profile.character,
+      profile.negativeConstraints,
+      result.input.culturalStyle ?? 'no_preference'
+    );
     const image = await generatePortraitImage(prompt, {
       timeoutMs: Math.min(240_000, remaining),
     });

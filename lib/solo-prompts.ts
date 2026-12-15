@@ -21,8 +21,8 @@ import { languageInstruction } from './prompts';
 
 /** 九宫格分析 prompt 版本 */
 export const REPORT_PROMPT_VERSION = 'solo-v2';
-/** Stage 3 生图模板版本 */
-export const IMAGE_PROMPT_VERSION = 'solo-v2';
+/** Stage 3 生图模板版本（v3：加入文化族裔锚点） */
+export const IMAGE_PROMPT_VERSION = 'solo-v3';
 /** @deprecated 旧即梦管线版本号，保留常量供回滚对照 */
 export const LEGACY_IMAGE_PROMPT_VERSION = 'solo-v1';
 
@@ -49,6 +49,18 @@ const CULTURAL_INSTRUCTIONS: Record<CulturalStyle, string> = {
     'The destined partner is Caucasian / Western in appearance and the reading is set in a Western cultural context (names, meeting scenes, customs stay Western).',
   no_preference:
     'No cultural preference was given: pick ONE coherent cultural background and keep it consistent throughout.',
+};
+
+/**
+ * culturalStyle → 生图必须遵循的外貌族裔特征，Stage 2 与 Stage 3 共用。
+ * 用户显式选择文化背景，因此可作为硬性要求（不从照片推断）。
+ * no_preference 为空串，表示不约束。
+ */
+export const CULTURAL_APPEARANCE: Record<CulturalStyle, string> = {
+  east_asian:
+    'East Asian (Chinese / Japanese / Korean) facial features, eye shape, hair colour and skin tone',
+  european: 'Caucasian / Western facial features, eye colour and colouring',
+  no_preference: '',
 };
 
 export interface ReportPromptInput {
@@ -155,10 +167,16 @@ Compliance: end the tone with quiet confidence but never promise real events; it
  */
 export function buildFinalImagePrompt(
   character: CharacterProfile,
-  negativeConstraints: string[] = []
+  negativeConstraints: string[] = [],
+  culturalStyle: CulturalStyle = 'no_preference'
 ): string {
   const negatives = negativeConstraints.length
     ? `- Additional negative constraints: ${negativeConstraints.join('; ')}.`
+    : '';
+  const ethnicity = CULTURAL_APPEARANCE[culturalStyle];
+  const ethnicityLine = ethnicity ? `- Ethnic appearance: ${ethnicity}` : '';
+  const ethnicityImportant = ethnicity
+    ? '- The facial features must clearly match the ethnic appearance above; never drift to generic Western features.'
     : '';
   return `Create a photorealistic portrait of an original fictional adult person.
 
@@ -169,7 +187,7 @@ CHARACTER:
 - Hair: ${character.hair}
 - Clothing: ${character.clothing}
 - Overall visual style: ${character.visualStyle}
-
+${ethnicityLine ? ethnicityLine + '\n' : ''}
 SCENE:
 ${character.portraitScene}
 
@@ -193,7 +211,7 @@ IMPORTANT:
 - No text, no logo, no watermark.
 - Generate one person only.
 - Output one portrait image.
-${negatives}`.trim();
+${ethnicityImportant ? ethnicityImportant + '\n' : ''}${negatives}`.trim();
 }
 
 /**

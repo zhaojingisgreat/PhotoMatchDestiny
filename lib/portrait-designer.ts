@@ -18,8 +18,9 @@ import type {
   StylePreference,
 } from '@/types/solo';
 import type { Locale } from '@/lib/i18n/config';
+import { CULTURAL_APPEARANCE } from '@/lib/solo-prompts';
 
-export const SOULMATE_PROMPT_VERSION = 'soulmate-v1';
+export const SOULMATE_PROMPT_VERSION = 'soulmate-v2';
 
 /** 用户给定的固定 System Prompt（十条规定，原文照录） */
 export const SOULMATE_SYSTEM_PROMPT = `You are an AI fictional soulmate character designer for PhotoMatchDestiny.
@@ -102,8 +103,10 @@ async function callDesigner(userContent: string, timeoutMs: number): Promise<Llm
     signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model: textModel(),
-      // deepseek-v4.1 会先消耗大量 reasoning tokens；800 会全被推理吃掉、
-      // content 为空（finish_reason=length），需留足输出预算
+      // deepseek-v4.1 会先消耗大量 reasoning tokens（800 时全被推理吃掉、
+      // content 为空）。该网关支持 thinking 参数：关闭后此设计任务耗时减半，
+      // JSON 质量不受影响（实测 reasoning=0，字段齐全）。
+      thinking: { type: 'disabled' },
       max_tokens: 3000,
       temperature: 0.9,
       messages: [
@@ -275,10 +278,16 @@ export async function designSoulmate(input: SoulmateDesignInput): Promise<Soulma
     random_seed: seed,
   };
 
+  // 用户的显式文化偏好 = 硬性的外貌族裔要求（不从照片推断，仅用用户选择）
+  const ethnicity = CULTURAL_APPEARANCE[input.culturalStyle];
+
   const userContent = [
     'Create one fictional soulmate character from this input:',
     JSON.stringify(dynamic, null, 2),
     `Write "character.name" as a natural given name that fits the cultural style, written in ${DISPLAY_LANGUAGE[input.locale]}. Write every other string value in concise English.`,
+    ethnicity
+      ? `Hard requirement — the character's "appearance" and "hair" must clearly describe this ethnic look: ${ethnicity}.`
+      : '',
     `Return JSON only, with exactly this shape (all keys required):
 {
   "character": {
@@ -295,7 +304,7 @@ export async function designSoulmate(input: SoulmateDesignInput): Promise<Soulma
   "image_prompt": string,
   "negative_constraints": string[]
 }`,
-  ].join('\n\n');
+  ].filter(Boolean).join('\n\n');
 
   let raw: LlmDesign | null = null;
   for (let attempt = 0; attempt < 2 && !raw; attempt++) {
