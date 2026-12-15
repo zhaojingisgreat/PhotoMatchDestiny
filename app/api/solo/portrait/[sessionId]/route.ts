@@ -1,15 +1,22 @@
 /**
- * 查询即梦画像任务
+ * 查询画像状态
  *
- * submitting 时向上游查一次：done → ready + url；failed → failed。
+ * 生图已改为 POST 内同步执行：这里只读 KV 状态。
+ * submitting 超过 170s 仍未落定 → 视为函数中途被杀，标记 failed 让前端重试。
  */
 
 import { NextResponse } from 'next/server';
 import { getSoloResult, updateSoloResult } from '@/lib/kv-store';
-import { pollImageTask } from '@/lib/wanjie-gen';
+import type { PortraitState } from '@/types/solo';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
+
+const STALE_MS = 170_000;
+
+function publicPortrait(portrait: PortraitState): PortraitState {
+  return { ...portrait, dataUri: undefined };
+}
 
 export async function GET(
   _request: Request,
@@ -26,34 +33,25 @@ export async function GET(
       return NextResponse.json({ error: '结果不存在或已过期' }, { status: 404 });
     }
 
-    if (result.portrait.status !== 'submitting' || !result.portrait.taskId) {
-      return NextResponse.json({ portrait: result.portrait });
+    const portrait = result.portrait;
+    if (portrait.status === 'submitting') {
+      const updatedAtMs = Date.parse(portrait.updatedAt);
+      if (!Number.isFinite(updatedAtMs) || Date.now() - updatedAtMs > STALE_MS) {
+        const updated = await updateSoloResult(sessionId, (current) => ({
+          ...current,
+          portrait: {
+            ...current.portrait,
+            status: 'failed',
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+        return NextResponse.json({
+          portrait: publicPortrait(updated?.portrait ?? portrait),
+        });
+      }
     }
 
-    const poll = await pollImageTask(result.portrait.taskId);
-    if (poll.status === 'done') {
-      const updated = await updateSoloResult(sessionId, (current) => ({
-        ...current,
-        portrait: {
-          ...current.portrait,
-          status: 'ready',
-          url: poll.url,
-          updatedAt: new Date().toISOString(),
-        },
-      }));
-      return NextResponse.json({ portrait: updated?.portrait ?? result.portrait });
-    }
-
-    if (poll.status === 'failed') {
-      console.error('即梦任务失败:', poll.error);
-      const updated = await updateSoloResult(sessionId, (current) => ({
-        ...current,
-        portrait: { ...current.portrait, status: 'failed', updatedAt: new Date().toISOString() },
-      }));
-      return NextResponse.json({ portrait: updated?.portrait ?? result.portrait });
-    }
-
-    return NextResponse.json({ portrait: result.portrait });
+    return NextResponse.json({ portrait: publicPortrait(portrait) });
   } catch (error) {
     console.error('查询画像失败:', error);
     return NextResponse.json({ error: '查询失败' }, { status: 500 });

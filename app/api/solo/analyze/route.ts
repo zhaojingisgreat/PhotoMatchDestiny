@@ -1,23 +1,40 @@
 /**
  * 单人「正缘画像」分析入口
  *
- * POST multipart：photo、birthDate、birthTime?、gender(male|female)、vibe?、locale
+ * POST multipart：photo、birthDate、birthTime?、gender(male|female)、
+ * ageMin/ageMax?（伴侣年龄区间）、culturalStyle?、stylePreference?、
+ * （兼容旧表单的 vibe?）、locale
  * 返回 { sessionId }，前端跳转 /solo/result/[sessionId]。
- * 本次只做文字分析，画像由结果页异步触发。
+ * 本次只做文字分析（含照片风格），人物画像与生图由结果页异步触发。
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { analyzeSolo } from '@/lib/solo-analysis';
+import { analyzeSolo, normalizeAgeRange, userAgeFromBirth } from '@/lib/solo-analysis';
 import { checkRateLimit, getClientIP, createRateLimitResponse } from '@/lib/rate-limit';
 import { saveSoloResult, incrementAnalysisCount } from '@/lib/kv-store';
 import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n/config';
-import type { PartnerGender, VibePref } from '@/types/solo';
+import type { CulturalStyle, PartnerGender, StylePreference } from '@/types/solo';
 
 export const runtime = 'nodejs';
 // 万界网关在中国大陆，Vercel 跨境调用偶发超过 60s；Fluid Compute 下上限 300s。
 export const maxDuration = 300;
 
-const VIBES: VibePref[] = ['artistic', 'sporty', 'mature', 'polished'];
+const STYLE_PREFERENCES: StylePreference[] = [
+  'warm_gentle',
+  'mature_elegant',
+  'sunny_energetic',
+  'intellectual',
+  'surprise',
+];
+const CULTURAL_STYLES: CulturalStyle[] = ['east_asian', 'european', 'no_preference'];
+
+/** 旧四风格（已废弃）→ 新五档偏好，兼容部署间隙仍发 vibe 的旧前端 */
+const LEGACY_VIBE_MAP: Record<string, StylePreference> = {
+  artistic: 'warm_gentle',
+  sporty: 'sunny_energetic',
+  mature: 'mature_elegant',
+  polished: 'intellectual',
+};
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,6 +52,10 @@ export async function POST(request: NextRequest) {
     const birthDateRaw = formData.get('birthDate');
     const birthTimeRaw = formData.get('birthTime');
     const genderRaw = formData.get('gender');
+    const ageMinRaw = formData.get('ageMin');
+    const ageMaxRaw = formData.get('ageMax');
+    const culturalRaw = formData.get('culturalStyle');
+    const styleRaw = formData.get('stylePreference');
     const vibeRaw = formData.get('vibe');
     const localeRaw = formData.get('locale');
 
@@ -46,9 +67,22 @@ export async function POST(request: NextRequest) {
     }
 
     const gender: PartnerGender = genderRaw === 'female' ? 'female' : 'male';
-    const vibe = typeof vibeRaw === 'string' && (VIBES as string[]).includes(vibeRaw)
-      ? (vibeRaw as VibePref)
-      : undefined;
+
+    // 伴侣年龄区间（可选；缺省由 analyzeSolo 按用户年龄 ±5 推导并夹到 21+）
+    const ageMin = Number(ageMinRaw);
+    const ageMax = Number(ageMaxRaw);
+    const ageRange: [number, number] | undefined =
+      Number.isFinite(ageMin) && Number.isFinite(ageMax) && ageMin <= ageMax && ageMin > 0
+        ? [Math.round(ageMin), Math.round(ageMax)]
+        : undefined;
+
+    const culturalStyle: CulturalStyle = (CULTURAL_STYLES as string[]).includes(String(culturalRaw))
+      ? (culturalRaw as CulturalStyle)
+      : 'no_preference';
+    const stylePreference: StylePreference = (STYLE_PREFERENCES as string[]).includes(String(styleRaw))
+      ? (styleRaw as StylePreference)
+      : (typeof vibeRaw === 'string' && LEGACY_VIBE_MAP[vibeRaw]) || 'surprise';
+
     const locale = isLocale(localeRaw) ? localeRaw : DEFAULT_LOCALE;
 
     const birthTime = typeof birthTimeRaw === 'string' && /^\d{2}:\d{2}$/.test(birthTimeRaw)
@@ -61,12 +95,17 @@ export async function POST(request: NextRequest) {
 
     const imageBuffer = Buffer.from(await photo.arrayBuffer());
 
+    // 服务端统一夹取年龄区间：缺省按用户年龄 ±5，下限 21
+    const chosenAgeRange = normalizeAgeRange(ageRange, userAgeFromBirth(birth));
+
     const analysis = await analyzeSolo({
       imageBuffer,
       mimeType: photo.type || 'image/jpeg',
       birth,
       gender,
-      vibe,
+      ageRange: chosenAgeRange,
+      culturalStyle,
+      stylePreference,
       locale,
     });
 
@@ -82,7 +121,9 @@ export async function POST(request: NextRequest) {
           birthDate: birthDateRaw,
           birthTime: birthTimeRaw && typeof birthTimeRaw === 'string' ? birthTimeRaw : undefined,
           gender,
-          vibe,
+          ageRange: chosenAgeRange,
+          culturalStyle,
+          stylePreference,
         },
         analysis,
         portrait: { status: 'pending', attempts: 0, updatedAt: now },

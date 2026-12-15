@@ -3,15 +3,20 @@
 /**
  * 拱形画像 hero + Seedance 视频。
  *
- * - 进页若 portrait 为 pending，自动 POST 提交即梦任务并轮询；
- *   失败可点重试。
+ * - 进页若 portrait 为 pending，自动 POST（gpt-image 同步生成）并轮询；
+ *   失败可重试；就绪后可「换一张面孔」重新生成（regenerate）。
  * - 画像就绪后点「让画像动起来」提交图生视频任务并轮询。
  * 轮询由前端驱动，带 cancelled guard，间隔约 4.5s、上限约 60 次。
  */
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Loader2, Play, RefreshCw, Sparkles } from 'lucide-react';
-import type { PortraitState, SoloAnalysisHero, SoloVideoState } from '@/types/solo';
+import type {
+  PortraitState,
+  SoloAnalysisHero,
+  SoloVideoState,
+  SoulmateProfile,
+} from '@/types/solo';
 import { useI18n } from '@/lib/i18n/context';
 
 interface Props {
@@ -19,8 +24,10 @@ interface Props {
   portrait: PortraitState;
   video: SoloVideoState;
   hero: SoloAnalysisHero;
+  soulmate?: SoulmateProfile;
   onPortraitChange: (portrait: PortraitState) => void;
   onVideoChange: (video: SoloVideoState) => void;
+  onSoulmateChange: (soulmate: SoulmateProfile) => void;
 }
 
 const PORTRAIT_POLL_MS = 4500;
@@ -32,28 +39,42 @@ export function PortraitHero({
   portrait,
   video,
   hero,
+  soulmate,
   onPortraitChange,
   onVideoChange,
+  onSoulmateChange,
 }: Props) {
   const { t } = useI18n();
 
-  const submitPortrait = useCallback(async () => {
-    try {
-      const res = await fetch('/api/solo/portrait', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId }),
-      });
-      const data = await res.json().catch(() => null);
-      if (data?.portrait && typeof data.portrait === 'object') {
-        onPortraitChange(data.portrait as PortraitState);
-      } else if (typeof data?.status === 'string') {
-        onPortraitChange({ ...portrait, status: data.status });
+  // 提交请求在途时跳过轮询结果，避免旧状态覆盖本次响应
+  const submitInFlight = useRef(false);
+
+  const submitPortrait = useCallback(
+    async (regenerate = false) => {
+      submitInFlight.current = true;
+      try {
+        const res = await fetch('/api/solo/portrait', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, regenerate }),
+        });
+        const data = await res.json().catch(() => null);
+        if (data?.soulmate && typeof data.soulmate === 'object') {
+          onSoulmateChange(data.soulmate as SoulmateProfile);
+        }
+        if (data?.portrait && typeof data.portrait === 'object') {
+          onPortraitChange(data.portrait as PortraitState);
+        } else if (typeof data?.status === 'string') {
+          onPortraitChange({ ...portrait, status: data.status });
+        }
+      } catch {
+        // 网络抖动：保持当前态，用户可再点重试
+      } finally {
+        submitInFlight.current = false;
       }
-    } catch {
-      // 网络抖动：保持当前态，用户可再点重试
-    }
-  }, [sessionId, portrait, onPortraitChange]);
+    },
+    [sessionId, portrait, onPortraitChange, onSoulmateChange]
+  );
 
   // pending → 自动提交
   useEffect(() => {
@@ -76,7 +97,7 @@ export function PortraitHero({
       attempts += 1;
       try {
         const res = await fetch(`/api/solo/portrait/${sessionId}`);
-        if (res.ok) {
+        if (!submitInFlight.current && res.ok) {
           const data = await res.json();
           const next = data?.portrait as PortraitState | undefined;
           if (next) {
@@ -98,6 +119,12 @@ export function PortraitHero({
       if (timer) clearTimeout(timer);
     };
   }, [portrait.status, sessionId, onPortraitChange]);
+
+  const handleRegenerate = useCallback(() => {
+    // 立即转 submitting 展示进度；最终状态以 POST 响应为准
+    onPortraitChange({ ...portrait, status: 'submitting', updatedAt: new Date().toISOString() });
+    void submitPortrait(true);
+  }, [portrait, onPortraitChange, submitPortrait]);
 
   const submitVideo = useCallback(async () => {
     try {
@@ -168,8 +195,8 @@ export function PortraitHero({
           {portrait.status === 'ready' && portrait.url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={portrait.url}
-              alt={t('solo.result.heroTitle')}
+              src={`${portrait.url}?v=${encodeURIComponent(portrait.updatedAt)}`}
+              alt={soulmate ? soulmate.character.name : t('solo.result.heroTitle')}
               className="h-full w-full object-cover"
             />
           ) : portrait.status === 'failed' ? (
@@ -203,12 +230,31 @@ export function PortraitHero({
           {isPortraitBusy && (
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent" />
           )}
+
+          {/* AI 生成标识 */}
+          {portrait.status === 'ready' && (
+            <span className="absolute bottom-3 right-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-medium tracking-wide text-white/90 backdrop-blur-sm">
+              {t('solo.result.aiGenerated')}
+            </span>
+          )}
         </div>
       </div>
 
+      {/* 人物名 + 年龄（重新生成后会更新） */}
+      {soulmate && (
+        <div className="mt-6 text-center">
+          <p className="font-[var(--font-display)] text-2xl text-ink">
+            {soulmate.character.name}
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {soulmate.character.age} {t('solo.result.ageUnit')}
+          </p>
+        </div>
+      )}
+
       {/* 气质标签 */}
       {hero.vibeTraits.filter(Boolean).length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {hero.vibeTraits.filter(Boolean).slice(0, 4).map((trait, i) => (
             <span
               key={`${trait}-${i}`}
@@ -218,6 +264,26 @@ export function PortraitHero({
             </span>
           ))}
         </div>
+      )}
+
+      {/* 换一张面孔 */}
+      {portrait.status === 'ready' && (
+        <button
+          type="button"
+          onClick={handleRegenerate}
+          disabled={isPortraitBusy}
+          className="mt-5 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white px-5 py-2 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw className="h-4 w-4" />
+          {t('solo.result.regenerate')}
+        </button>
+      )}
+
+      {/* 虚构人物声明 */}
+      {portrait.status === 'ready' && (
+        <p className="mt-3 max-w-[340px] text-center text-[11px] leading-relaxed text-ink-soft/70">
+          {t('solo.result.fictionalDisclaimer')}
+        </p>
       )}
 
       {/* 视频区 */}

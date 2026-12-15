@@ -1,5 +1,9 @@
 /**
- * 万界托管的生成适配：即梦文生图 + Seedance 图生视频
+ * 万界托管的生成适配
+ *
+ * - 新管线（Stage 3）：gpt-image /v1/images/generations，同步返回 b64_json，
+ *   默认 jpeg + compression 85（约 250KB，可直接存 KV）。
+ * - 旧管线（回滚保留）：即梦文生图（异步任务）+ Seedance 图生视频。
  *
  * 即梦接口文档未写明图片 URL 字段名，这里对常见字段逐个探测；
  * 鉴权文档示例为裸 token，而其余接口为 Bearer —— 先发 Bearer，
@@ -8,6 +12,13 @@
 
 const IMAGE_REQ_KEY = 'jimeng_t2i_v40';
 const VIDEO_MODEL = 'doubao-seedance-2-0-mini-260615';
+
+export const DEFAULT_IMAGE_MODEL = 'gpt-image-2.6-sunburst-pool';
+
+/** 生图模型名（环境变量可切换，方便灰度/回滚） */
+export function imageModel(): string {
+  return process.env.IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
+}
 
 function baseURL(): string {
   return process.env.WANJIE_BASE_URL || 'https://maas-openapi.wanjiedata.com/api';
@@ -42,7 +53,81 @@ async function postWithAuthFallback(url: string, body: unknown): Promise<Respons
   return response;
 }
 
-// ── 文生图 ──────────────────────────────────────────────────────────
+// ── 文生图（gpt-image，新管线 Stage 3）────────────────────────────────
+
+export interface GeneratedImage {
+  /** JPEG data URI（默认 jpeg + compression 85） */
+  dataUri: string;
+  model: string;
+  /** 网关返回的真实 usage（成本核算用） */
+  usage?: Record<string, unknown>;
+}
+
+export interface GenerateImageOptions {
+  size?: string;
+  quality?: string;
+  timeoutMs?: number;
+}
+
+/**
+ * 同步调用 gpt-image 生图（llm prompt 已由 buildFinalImagePrompt 填好）。
+ * 实测：1024x1536 + high + jpeg/85 ≈ 15–19s，返回仅 b64_json（无 URL）。
+ * @throws 未配置 / 网关拒绝 / 返回缺少图片数据
+ */
+export async function generatePortraitImage(
+  prompt: string,
+  options: GenerateImageOptions = {}
+): Promise<GeneratedImage> {
+  if (!isGenerationConfigured()) throw new Error('WANJIE_API_KEY 未配置');
+
+  const model = imageModel();
+  const body = {
+    model,
+    prompt,
+    n: 1,
+    size: options.size || '1024x1536', // 竖版，结果页拱形框 object-cover 裁切
+    quality: options.quality || 'high',
+    output_format: 'jpeg',
+    output_compression: 85,
+  };
+
+  const response = await fetch(`${baseURL()}/v1/images/generations`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey()}`,
+    },
+    // 跨境线路偶发挂起：路由 maxDuration 300s，这里给单次请求 180s 上限
+    signal: AbortSignal.timeout(options.timeoutMs ?? 180_000),
+    body: JSON.stringify(body),
+  });
+
+  const textBody = await response.text();
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(textBody) as Record<string, unknown>;
+  } catch {
+    throw new Error(`生图返回无法解析（${response.status}）: ${textBody.slice(0, 200)}`);
+  }
+
+  if (!response.ok) {
+    const err = data.error as Record<string, unknown> | undefined;
+    const message = String(err?.message ?? data.message ?? textBody.slice(0, 200));
+    throw new Error(`生图失败 ${response.status}: ${message}`);
+  }
+
+  const items = Array.isArray(data.data) ? (data.data as Record<string, unknown>[]) : [];
+  const b64 = typeof items[0]?.b64_json === 'string' ? (items[0].b64_json as string) : '';
+  if (!b64) throw new Error('生图返回缺少 b64_json');
+
+  return {
+    dataUri: `data:image/jpeg;base64,${b64}`,
+    model,
+    usage: (data.usage as Record<string, unknown>) ?? undefined,
+  };
+}
+
+// ── 文生图（即梦，旧管线，回滚保留）──────────────────────────────────
 
 /**
  * 提交即梦文生图任务，返回 task_id。

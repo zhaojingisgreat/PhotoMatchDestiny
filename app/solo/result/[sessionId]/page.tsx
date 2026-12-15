@@ -66,6 +66,10 @@ export default function SoloResultPage() {
     setResult((prev) => (prev ? { ...prev, video } : prev));
   }, []);
 
+  const handleSoulmateChange = useCallback((soulmate: NonNullable<SoloResult['soulmate']>) => {
+    setResult((prev) => (prev ? { ...prev, soulmate } : prev));
+  }, []);
+
   // 加载态
   if (!result) {
     if (notFound || !sessionId) {
@@ -142,8 +146,10 @@ export default function SoloResultPage() {
           portrait={portrait}
           video={video}
           hero={analysis.hero}
+          soulmate={result.soulmate}
           onPortraitChange={handlePortraitChange}
           onVideoChange={handleVideoChange}
+          onSoulmateChange={handleSoulmateChange}
         />
 
         {/* 九宫格 */}

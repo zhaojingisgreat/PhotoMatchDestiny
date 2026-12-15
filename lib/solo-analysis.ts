@@ -1,8 +1,9 @@
 /**
  * 单人「正缘画像」分析：视觉 LLM + 八字/生肖引擎快照
  *
- * 流程：计算确定性引擎信号 → 拼 prompt → 调万界视觉 LLM（严格 JSON）
- * → 去 fence + zod 校验 → 服务端强制九宫格顺序/罗马数字/free 标记
+ * 流程：计算确定性引擎信号 → 拼 prompt（含用户偏好与照片风格指令）
+ * → 调万界视觉 LLM（严格 JSON：hero + photoStyle + 九宫格）
+ * → 去 fence + zod 校验 → 服务端强制九宫格顺序/罗马数字/free 标记/年龄区间
  * → 失败重试 1 次 → 仍失败用兜底文案。
  */
 
@@ -10,16 +11,17 @@ import { z } from 'zod';
 import { Solar } from 'lunar-javascript';
 import { calculateBazi } from './bazi-calculation';
 import { calculateZodiac } from './zodiac-calculation';
-import { buildSoloReportPrompt } from './solo-prompts';
+import { buildSoloReportPrompt, REPORT_PROMPT_VERSION } from './solo-prompts';
 import { SOLO_CELL_ORDER, SOLO_ROMANS } from '@/types/solo';
 import type {
-  AppearanceSpec,
+  CulturalStyle,
   PartnerGender,
+  PhotoStyle,
   SoloAnalysis,
   SoloCell,
   SoloCellKey,
   SoloEngineSnapshot,
-  VibePref,
+  StylePreference,
 } from '@/types/solo';
 import type { Locale } from '@/lib/i18n/config';
 
@@ -64,19 +66,18 @@ export function buildEngineSnapshot(birth: Date): SoloEngineSnapshot {
 
 // ── LLM 输出 zod 校验 ────────────────────────────────────────────────
 
-const appearanceSpecSchema = z.object({
-  gender: z.enum(['male', 'female']),
-  ageRange: z.tuple([z.number(), z.number()]),
-  face: z.string(),
-  eyes: z.string(),
-  hair: z.string(),
-  skin: z.string(),
-  build: z.string(),
-  style: z.string(),
-  outfit: z.string(),
-  setting: z.string(),
-  palette: z.string(),
-  vibe: z.array(z.string()).default([]),
+const photoStyleSchema = z.object({
+  photo_quality: z.string(),
+  visible_style: z.object({
+    presentation: z.string(),
+    hair_style: z.string(),
+    clothing_style: z.string(),
+    expression: z.string(),
+    overall_aesthetic: z.string(),
+  }),
+  image_style_reference: z.string(),
+  confidence: z.string(),
+  warnings: z.array(z.string()).default([]),
 });
 
 const cellSchema = z.object({
@@ -93,7 +94,7 @@ const reportSchema = z.object({
     vibeTraits: z.array(z.string()).default([]),
     ageRange: z.tuple([z.number(), z.number()]),
   }),
-  appearanceSpec: appearanceSpecSchema,
+  photoStyle: photoStyleSchema,
   cells: z.array(cellSchema),
 });
 
@@ -101,11 +102,32 @@ type LlmReport = z.infer<typeof reportSchema>;
 
 const VALID_BASIS = new Set(['face', 'bazi', 'zodiac', 'ai']);
 
+/** LLM snake_case 照片风格 → 内部 camelCase */
+function toPhotoStyle(raw: z.infer<typeof photoStyleSchema>): PhotoStyle {
+  const s = raw.visible_style;
+  return {
+    photoQuality: raw.photo_quality,
+    presentation: s.presentation,
+    hairStyle: s.hair_style,
+    clothingStyle: s.clothing_style,
+    expression: s.expression,
+    overallAesthetic: s.overall_aesthetic,
+    imageStyleReference: raw.image_style_reference,
+    confidence: raw.confidence,
+    warnings: raw.warnings.slice(0, 3),
+  };
+}
+
 /**
  * 把 LLM 输出规整为确定的九宫格：顺序、key、罗马数字、free 以服务端为准，
- * 并补齐缺失字段（以兜底文案填空）。
+ * 并补齐缺失字段（以兜底文案填空）；年龄区间服务端夹到用户选择范围内。
  */
-function normalizeReport(raw: LlmReport, gender: PartnerGender, locale: Locale): SoloAnalysis {
+function normalizeReport(
+  raw: LlmReport,
+  gender: PartnerGender,
+  locale: Locale,
+  ageRange: [number, number]
+): SoloAnalysis {
   const byKey = new Map<string, z.infer<typeof cellSchema>>();
   for (const c of raw.cells) {
     if (!byKey.has(c.key) && (SOLO_CELL_ORDER as string[]).includes(c.key)) {
@@ -130,30 +152,48 @@ function normalizeReport(raw: LlmReport, gender: PartnerGender, locale: Locale):
   // 至少给每格一个依据，避免空标签
   for (const c of cells) if (c.basis.length === 0) c.basis = ['ai'];
 
-  const spec = raw.appearanceSpec;
-  const ageRange: [number, number] = clampAgeRange(spec.ageRange);
-  const appearanceSpec: AppearanceSpec = {
-    ...spec,
-    gender,
-    ageRange,
-    vibe: spec.vibe.slice(0, 4),
-  };
-
   return {
     hero: {
       vibeTraits: raw.hero.vibeTraits.slice(0, 3),
-      ageRange: clampAgeRange(raw.hero.ageRange),
+      ageRange: clampAgeRange(raw.hero.ageRange, ageRange),
     },
-    appearanceSpec,
+    photoStyle: toPhotoStyle(raw.photoStyle),
     cells,
     engine: { baziBrief: '', peachWindows: [] }, // 由调用方覆盖
     meta: { model: '', promptVersion: '', generatedAt: '' }, // 由调用方覆盖
   };
 }
 
-function clampAgeRange(range: [number, number]): [number, number] {
-  const lo = Math.min(Math.max(Math.round(range[0]), 24), 38);
-  const hi = Math.min(Math.max(Math.round(range[1]), lo), 38);
+/** 把期望区间夹进用户选择的范围 [lo, hi] */
+function clampAgeRange(range: [number, number], bounds: [number, number]): [number, number] {
+  const lo = Math.min(Math.max(Math.round(range[0]), bounds[0]), bounds[1]);
+  const hi = Math.min(Math.max(Math.round(range[1]), lo), bounds[1]);
+  return [lo, hi];
+}
+
+/** 由生日计算周岁（按当前日期） */
+export function userAgeFromBirth(birth: Date, now: Date = new Date()): number {
+  let age = now.getFullYear() - birth.getFullYear();
+  const monthDelta = now.getMonth() - birth.getMonth();
+  if (monthDelta < 0 || (monthDelta === 0 && now.getDate() < birth.getDate())) age--;
+  return Math.max(16, age);
+}
+
+/**
+ * 用户选择的伴侣年龄区间（任务书：21+ 成年人）。
+ * 缺省按用户年龄 ±5；夹到 [21, 63]，且跨度不超过 15 年。
+ */
+export function normalizeAgeRange(
+  range: [number, number] | undefined,
+  userAge: number
+): [number, number] {
+  const fallback: [number, number] = [Math.max(21, userAge - 5), Math.max(21, userAge + 5)];
+  const src =
+    range && Number.isFinite(range[0]) && Number.isFinite(range[1]) && range[0] <= range[1]
+      ? range
+      : fallback;
+  const lo = Math.min(Math.max(Math.round(src[0]), 21), 58);
+  const hi = Math.min(Math.max(Math.round(src[1]), lo), Math.min(lo + 15, 63));
   return [lo, hi];
 }
 
@@ -226,18 +266,30 @@ export interface SoloAnalyzeInput {
   mimeType: string;
   birth: Date;
   gender: PartnerGender;
-  vibe?: VibePref;
+  /** 用户选择的伴侣年龄区间；缺省按用户年龄 ±5（下限 21） */
+  ageRange?: [number, number];
+  culturalStyle?: CulturalStyle;
+  stylePreference?: StylePreference;
   locale: Locale;
 }
 
 /**
  * 主入口：返回完整 SoloAnalysis（画像与视频状态不在此处管理）。
+ * Stage 1 照片风格分析与九宫格共用同一次视觉调用，控制成本。
  */
 export async function analyzeSolo(input: SoloAnalyzeInput): Promise<SoloAnalysis> {
   const engine = buildEngineSnapshot(input.birth);
-  const prompt = buildSoloReportPrompt(input.locale, input.gender, input.vibe);
+  const ageRange = normalizeAgeRange(input.ageRange, userAgeFromBirth(input.birth));
+  const culturalStyle = input.culturalStyle ?? 'no_preference';
+  const stylePreference = input.stylePreference ?? 'surprise';
+  const prompt = buildSoloReportPrompt({
+    locale: input.locale,
+    gender: input.gender,
+    ageRange,
+    culturalStyle,
+    stylePreference,
+  });
   const model = process.env.WANJIE_MODEL || 'deepseek-v4.1-flash-1017';
-  const promptVersion = 'solo-v1';
 
   // 路由 maxDuration 为 300s：总预算留 30s 余量，单次请求上限 150s。
   // 跨境线路慢时宁可少重试，也要保证函数在被杀之前返回（最坏走兜底文案）。
@@ -265,15 +317,15 @@ export async function analyzeSolo(input: SoloAnalyzeInput): Promise<SoloAnalysis
   }
 
   const base: SoloAnalysis = report
-    ? normalizeReport(report, input.gender, input.locale)
-    : fallbackAnalysis(input.locale, input.gender);
+    ? normalizeReport(report, input.gender, input.locale, ageRange)
+    : fallbackAnalysis(input.locale, ageRange);
 
   return {
     ...base,
     engine,
     meta: {
       model,
-      promptVersion,
+      promptVersion: REPORT_PROMPT_VERSION,
       generatedAt: new Date().toISOString(),
     },
   };
@@ -321,7 +373,20 @@ function fallbackCells(locale: Locale): Record<SoloCellKey, z.infer<typeof cellS
   return out;
 }
 
-function fallbackAnalysis(locale: Locale, gender: PartnerGender): SoloAnalysis {
+/** 兜底照片风格（视觉调用失败时 Stage 2 仍可运行） */
+export const FALLBACK_PHOTO_STYLE: PhotoStyle = {
+  photoQuality: 'medium',
+  presentation: 'natural',
+  hairStyle: 'natural hairstyle',
+  clothingStyle: 'casual',
+  expression: 'gentle smile',
+  overallAesthetic: 'warm and understated',
+  imageStyleReference: 'natural lifestyle portrait',
+  confidence: 'low',
+  warnings: [],
+};
+
+function fallbackAnalysis(locale: Locale, ageRange: [number, number]): SoloAnalysis {
   const cellsMap = fallbackCells(locale);
   const cells: SoloCell[] = SOLO_CELL_ORDER.map((key, i) => ({
     ...cellsMap[key],
@@ -333,24 +398,11 @@ function fallbackAnalysis(locale: Locale, gender: PartnerGender): SoloAnalysis {
   return {
     hero: {
       vibeTraits: locale === 'zh' ? ['温和', '干净', '有分寸'] : ['gentle', 'clean', 'composed'],
-      ageRange: [27, 33],
+      ageRange: clampAgeRange([ageRange[0] + 1, ageRange[0] + 3], ageRange),
     },
-    appearanceSpec: {
-      gender,
-      ageRange: [27, 33],
-      face: 'gentle oval face, soft jawline',
-      eyes: 'warm dark eyes with quiet depth',
-      hair: 'short neat black hair, slightly textured',
-      skin: 'fair, healthy warm undertone',
-      build: 'lean, medium height, relaxed shoulders',
-      style: 'clean, understated, quietly refined',
-      outfit: 'crisp ivory shirt, neutral knit, simple watch',
-      setting: 'soft window light, minimal warm interior',
-      palette: 'ivory, warm beige, muted gold',
-      vibe: ['calm', 'tender', 'composed'],
-    },
+    photoStyle: FALLBACK_PHOTO_STYLE,
     cells,
     engine: { baziBrief: '', peachWindows: [] },
-    meta: { model: '', promptVersion: 'solo-v1', generatedAt: new Date().toISOString() },
+    meta: { model: '', promptVersion: REPORT_PROMPT_VERSION, generatedAt: new Date().toISOString() },
   };
 }

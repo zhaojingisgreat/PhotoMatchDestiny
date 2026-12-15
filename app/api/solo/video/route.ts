@@ -1,7 +1,8 @@
 /**
  * 提交 Seedance 图生视频任务
  *
- * 首帧 = 即梦画像 URL（需公开可拉取）。SOLO_VIDEO_ENABLED='false' 可整体关闭。
+ * 首帧 = portrait.url（新管线为本站 /api/solo/portrait/[id]/image，
+ * 需转成绝对地址供上游拉取）。SOLO_VIDEO_ENABLED='false' 可整体关闭。
  */
 
 import { NextResponse } from 'next/server';
@@ -47,7 +48,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const taskId = await submitVideoTask(result.portrait.url, MOTION_PROMPT);
+    // 上游要求可公开拉取的绝对 URL
+    const frameUrl = result.portrait.url.startsWith('http')
+      ? result.portrait.url
+      : `${new URL(request.url).origin}${result.portrait.url}`;
+    const taskId = await submitVideoTask(frameUrl, MOTION_PROMPT);
     const updated = await updateSoloResult(sessionId, (current) => ({
       ...current,
       video: { status: 'submitting', taskId, updatedAt: new Date().toISOString() },
